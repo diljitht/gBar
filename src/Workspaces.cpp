@@ -255,13 +255,13 @@ namespace Workspaces
 
         struct SpecialWorkspace
         {
-            int32_t id;
+            std::string address;
             std::string name; // Without the "special:" prefix
         };
         // Hyprland special (scratchpad) workspaces
         static std::vector<SpecialWorkspace> specialWorkspaces;
-        // The id of the special workspace currently shown on the polled monitor (0 if none)
-        static int32_t activeSpecialWorkspaceId = 0;
+        // The address of the special workspace currently shown on the polled monitor.
+        static std::string activeSpecialWorkspaceAddress;
 
         void PollStatus(const std::string& monitor, uint32_t numWorkspaces)
         {
@@ -274,29 +274,47 @@ namespace Workspaces
             workspaceStati.resize(numWorkspaces, System::WorkspaceStatus::Dead);
             maxUsedWorkspace = 0;
             specialWorkspaces.clear();
-            activeSpecialWorkspaceId = 0;
+            activeSpecialWorkspaceAddress.clear();
 
             size_t parseIdx = 0;
             // First parse workspaces
             std::string workspaces = DispatchIPC("/workspaces");
-            while ((parseIdx = workspaces.find("workspace ID ", parseIdx)) != std::string::npos)
+            while (parseIdx < workspaces.size())
             {
-                // Advance two spaces
-                size_t begWSNum = workspaces.find(' ', parseIdx) + 1;
-                begWSNum = workspaces.find(' ', begWSNum) + 1;
-                size_t endWSNum = workspaces.find(' ', begWSNum);
+                size_t lineEnd = workspaces.find('\n', parseIdx);
+                if (lineEnd == std::string::npos)
+                    lineEnd = workspaces.size();
+                if (workspaces.compare(parseIdx, std::string("workspace ").size(), "workspace ") != 0)
+                {
+                    parseIdx = lineEnd < workspaces.size() ? lineEnd + 1 : lineEnd;
+                    continue;
+                }
 
-                std::string ws = workspaces.substr(begWSNum, endWSNum - begWSNum);
-                int32_t wsId = std::atoi(ws.c_str());
+                size_t begWSAddress = parseIdx + std::string("workspace ").size();
+                // Older Hyprland versions used "workspace ID <id>". Newer
+                // versions use "workspace <address>", where a special
+                // workspace has an address such as "special:scratchpad".
+                if (workspaces.compare(begWSAddress, 3, "ID ") == 0)
+                    begWSAddress += 3;
+                size_t endWSAddress = workspaces.find(' ', begWSAddress);
+                if (endWSAddress == std::string::npos || endWSAddress > lineEnd)
+                {
+                    parseIdx = lineEnd < workspaces.size() ? lineEnd + 1 : lineEnd;
+                    continue;
+                }
+
+                std::string wsAddress = workspaces.substr(begWSAddress, endWSAddress - begWSAddress);
+                int32_t wsId = std::atoi(wsAddress.c_str());
                 if (wsId >= 1 && wsId <= (int32_t)numWorkspaces)
                 {
                     // WS is at least inactive
                     workspaceStati[wsId - 1] = System::WorkspaceStatus::Inactive;
                 }
-                // Special (scratchpad) workspaces have negative ids, e.g. -98 (special:gbartest)
-                else if (wsId <= -1)
+                // Older versions represented special workspaces using negative
+                // ids; newer versions expose a named "special:" address.
+                else if (wsId <= -1 || wsAddress.compare(0, 8, "special:") == 0)
                 {
-                    size_t begName = endWSNum + 1;
+                    size_t begName = endWSAddress + 1;
                     size_t endName = workspaces.find(')', begName);
                     std::string wsName = endName == std::string::npos
                         ? ""
@@ -305,12 +323,12 @@ namespace Workspaces
                     {
                         wsName = wsName.substr(8);
                     }
-                    specialWorkspaces.push_back({wsId, wsName});
+                    specialWorkspaces.push_back({wsAddress, wsName});
                 }
                 // Update maxUsedWorkspace
                 if (wsId > 0 && (uint32_t)wsId > maxUsedWorkspace)
                     maxUsedWorkspace = wsId;
-                parseIdx = endWSNum;
+                parseIdx = lineEnd < workspaces.size() ? lineEnd + 1 : lineEnd;
             }
 
             // Parse active workspaces for monitor
@@ -363,16 +381,16 @@ namespace Workspaces
                     maxUsedWorkspace = wsId;
 
                 // Parse which special workspace is shown on this monitor (Hyprland scratchpad)
-                // Format: special workspace: <id> (<name>)
+                // Formats: "special workspace: <id> (<name>)" (legacy) and
+                // "special workspace: special:<name> (...)" (current).
                 size_t specialParseIdx = monitors.find("special workspace: ", begMonNum);
                 if (specialParseIdx != std::string::npos && (nextMon == std::string::npos || specialParseIdx < nextMon))
                 {
-                    size_t begSpecialId = specialParseIdx + std::string("special workspace: ").size();
-                    size_t endSpecialId = monitors.find(' ', begSpecialId);
-                    int32_t specialId = std::atoi(monitors.substr(begSpecialId, endSpecialId - begSpecialId).c_str());
+                    size_t begSpecialAddress = specialParseIdx + std::string("special workspace: ").size();
+                    size_t endSpecialAddress = monitors.find(' ', begSpecialAddress);
                     if (mon == monitor)
                     {
-                        activeSpecialWorkspaceId = specialId;
+                        activeSpecialWorkspaceAddress = monitors.substr(begSpecialAddress, endSpecialAddress - begSpecialAddress);
                     }
                 }
             }
@@ -409,7 +427,7 @@ namespace Workspaces
             {
                 return System::WorkspaceStatus::Dead;
             }
-            return specialWorkspaces[index].id == activeSpecialWorkspaceId
+            return specialWorkspaces[index].address == activeSpecialWorkspaceAddress
                 ? System::WorkspaceStatus::SpecialActive
                 : System::WorkspaceStatus::SpecialInactive;
         }
