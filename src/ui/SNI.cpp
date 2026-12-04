@@ -629,7 +629,8 @@ namespace SNI
         auto emptyCallback = [](GDBusConnection*, const char*, void*) {};
         auto lostName = [](GDBusConnection*, const char*, void*)
         {
-            LOG_ERROR("SNI: Lost Name! Disabling SNI!");
+            // Expected when another gBar bar (one process per monitor) already owns the watcher
+            LOG("SNI: Another bar owns the StatusNotifierWatcher, disabling SNI on this bar");
             RuntimeConfig::Get().hasSNI = false;
         };
         auto flags = G_BUS_NAME_OWNER_FLAGS_REPLACE;
