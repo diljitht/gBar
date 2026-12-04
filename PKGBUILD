@@ -19,7 +19,7 @@ depends=('cairo'
          'gtk3'
          'gtk-layer-shell'
          'hypridle'
-         'hyprland'
+         'hyprland>=0.55'
          'hyprlock'
          'hyprshutdown'
          'hyprsunset'
@@ -29,7 +29,11 @@ depends=('cairo'
          'systemd'
          'wayland'
          'wireplumber')
-optdepends=('pacman-contrib: Arch update checking (Packages widget)')
+optdepends=('pacman-contrib: checking for updates (Packages widget)'
+            'yay: installing updates when clicking the Packages widget (UpdateCommand)'
+            'kitty: default terminal for updates; any of alacritty, foot, wezterm, ghostty, konsole, gnome-terminal, xfce4-terminal, xterm works'
+            'bash-completion: completion of gBar arguments in bash'
+            'zsh: completion of gBar arguments in zsh')
 makedepends=('git' 'meson' 'ninja' 'python-packaging' 'glib2-devel')
 sha256sums=('SKIP')
 
@@ -48,7 +52,8 @@ package() {
     cd "$_pkgname"
     meson install -C build --destdir "$pkgdir"
     install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
-    # meson installs the default config to /usr/share/gBar/config and the
-    # bundled themes to /usr/share/gBar/themes/
+    # meson installs: /usr/share/gBar/config, /usr/share/gBar/themes/*, the
+    # bash completion (/usr/share/bash-completion/completions/gBar) and the
+    # zsh completion (/usr/share/zsh/site-functions/_gBar)
     install -Dm644 themes/LICENSE.dracula "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE.dracula
 }

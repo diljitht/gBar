@@ -51,7 +51,7 @@ namespace Workspaces
             std::string socketPath = GetSocketPath();
             if (socketPath == "")
             {
-                LOG("Error: Couldn't find the Hyprland socket!");
+                LOG_ERROR("Couldn't find the Hyprland socket!");
                 return "";
             }
 
@@ -59,7 +59,7 @@ namespace Workspaces
             addr.sun_family = AF_UNIX;
             if (socketPath.size() >= sizeof(addr.sun_path))
             {
-                LOG("Error: Hyprland socket path is too long.");
+                LOG_ERROR("Hyprland socket path is too long.");
                 return "";
             }
             memcpy(addr.sun_path, socketPath.c_str(), socketPath.size() + 1);
@@ -67,7 +67,7 @@ namespace Workspaces
             int hyprSocket = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
             if (hyprSocket < 0)
             {
-                LOG("Error: Couldn't create Hyprland socket.");
+                LOG_ERROR("Couldn't create Hyprland socket.");
                 return "";
             }
             struct SocketGuard
@@ -129,7 +129,7 @@ namespace Workspaces
             }
             if (ret < 0)
             {
-                LOG("Error: Couldn't connect to Hyprland socket.");
+                LOG_ERROR("Couldn't connect to Hyprland socket.");
                 return "";
             }
 
@@ -146,7 +146,7 @@ namespace Workspaces
                     5, "write");
                 if (written <= 0)
                 {
-                    LOG("Error: Couldn't write to Hyprland socket.");
+                    LOG_ERROR("Couldn't write to Hyprland socket.");
                     return "";
                 }
                 offset += (size_t)written;
@@ -170,7 +170,7 @@ namespace Workspaces
                 }
                 if (bytesRead < 0)
                 {
-                    LOG("Error: Couldn't read from Hyprland socket.");
+                    LOG_ERROR("Couldn't read from Hyprland socket.");
                     return "";
                 }
                 res += std::string(buf, bytesRead);
@@ -195,7 +195,7 @@ namespace Workspaces
         {
             if (RuntimeConfig::Get().hasWorkspaces == false)
             {
-                LOG("Error: Polled workspace status, but Workspaces isn't open!");
+                LOG_ERROR("Polled workspace status, but Workspaces isn't open!");
                 return;
             }
             workspaceStati.clear();
@@ -307,8 +307,7 @@ namespace Workspaces
                     maxUsedWorkspace = wsId;
 
                 // Parse which special workspace is shown on this monitor (Hyprland scratchpad)
-                // Formats: "special workspace: <id> (<name>)" (legacy) and
-                // "special workspace: special:<name> (...)" (current).
+                // Format: "special workspace: special:<name> (...)"
                 size_t specialParseIdx = monitors.find("special workspace: ", begMonNum);
                 if (specialParseIdx != std::string::npos && (nextMon == std::string::npos || specialParseIdx < nextMon))
                 {
@@ -326,7 +325,7 @@ namespace Workspaces
         {
             if (RuntimeConfig::Get().hasWorkspaces == false)
             {
-                LOG("Error: Queried for workspace status, but Workspaces isn't open!");
+                LOG_ERROR("Queried for workspace status, but Workspaces isn't open!");
                 return System::WorkspaceStatus::Dead;
             }
             ASSERT(workspaceId > 0 && workspaceId <= workspaceStati.size(), "Invalid workspaceId, you need to poll the workspace first!");
@@ -422,24 +421,24 @@ namespace Workspaces
         return quoted + "\"";
     }
 
-    bool Dispatch(const std::string& newSyntax, const std::string& legacySyntax)
+    bool Dispatch(const std::string& luaCall)
     {
-        LOG("Hyprland dispatch: " << newSyntax);
-        if (System::RunSync({"hyprctl", "dispatch", newSyntax}) == 0)
-            return true;
-        LOG("New dispatch syntax failed, falling back to: " << legacySyntax);
-        return System::RunSync({"hyprctl", "dispatch", legacySyntax}) == 0;
+        LOG("Hyprland dispatch: " << luaCall);
+        const bool ok = System::RunSync({"hyprctl", "dispatch", luaCall}) == 0;
+        if (!ok)
+            LOG_ERROR("hyprctl dispatch failed: " << luaCall << " (gBar needs Hyprland 0.55 or newer)");
+        return ok;
     }
 
     void Goto(uint32_t workspace)
     {
         if (!RuntimeConfig::Get().hasWorkspaces)
         {
-            LOG("Error: Called Go to workspace, but Workspaces isn't open!");
+            LOG_ERROR("Called Go to workspace, but Workspaces isn't open!");
             return;
         }
         const std::string id = std::to_string(workspace);
-        Dispatch("hl.dsp.focus({ workspace = " + id + " })", "workspace " + id);
+        Dispatch("hl.dsp.focus({ workspace = " + id + " })");
     }
 
     void GotoNext(char direction)
@@ -453,22 +452,22 @@ namespace Workspaces
         if (scrollOp == 'm')
             newSyntax += ", on_current_monitor = true";
         newSyntax += " })";
-        Dispatch(newSyntax, std::string("workspace ") + scrollOp + direction + "1");
+        Dispatch(newSyntax);
     }
 
     void ToggleSpecialWorkspace(uint32_t index)
     {
         if (!RuntimeConfig::Get().hasWorkspaces)
         {
-            LOG("Error: Called toggle special workspace, but Workspaces isn't open!");
+            LOG_ERROR("Called toggle special workspace, but Workspaces isn't open!");
             return;
         }
         std::string name = GetSpecialWorkspaceName(index);
         if (name.empty())
         {
-            LOG("Error: Toggle special workspace: Invalid index " << index);
+            LOG_ERROR("Toggle special workspace: Invalid index " << index);
             return;
         }
-        Dispatch("hl.dsp.workspace.toggle_special(" + LuaQuote(name) + ")", "togglespecialworkspace " + name);
+        Dispatch("hl.dsp.workspace.toggle_special(" + LuaQuote(name) + ")");
     }
 }

@@ -8,10 +8,12 @@
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
+#include <set>
 
 namespace Logging
 {
     static std::ofstream logFile;
+    static std::string logPath;
     static std::mutex logMutex; // LOG(); is called from worker threads, too
 
     void Init()
@@ -25,8 +27,10 @@ namespace Logging
         std::string path = std::string(runtimeDir) + "/gBar-" + std::to_string(getpid()) + ".log";
         std::lock_guard<std::mutex> lock(logMutex);
         logFile.open(path);
-        if (!logFile.is_open())
-            std::cout << "Cannot open logfile (" << path << ")\n";
+        if (logFile.is_open())
+            logPath = path;
+        else
+            std::cerr << "gBar: error: Cannot open log file " << path << "\n";
     }
 
     void Log(const std::string& str)
@@ -34,6 +38,25 @@ namespace Logging
         std::lock_guard<std::mutex> lock(logMutex);
         if (logFile.is_open())
             logFile << str << '\n' << std::flush;
+    }
+
+    void Error(const std::string& str)
+    {
+        static std::set<std::string> printed;
+        std::string line = "gBar: error: " + str + '\n';
+        {
+            std::lock_guard<std::mutex> lock(logMutex);
+            if (logFile.is_open())
+                logFile << "ERROR: " << str << '\n' << std::flush;
+            // Repeating errors (e.g. from a timer) are printed once; the log file has every one
+            if (!printed.insert(str).second)
+                return;
+            // The first error tells where the details are
+            if (printed.size() == 1 && !logPath.empty())
+                line += "gBar: details are in the log file " + logPath + '\n';
+        }
+        // One write, so messages from different threads don't interleave
+        std::cerr << line << std::flush;
     }
 
     void Shutdown()

@@ -211,7 +211,7 @@ namespace Bar
             return TimerResult::Ok;
         }
 
-        static TimerResult UpdatePackages(Text& text)
+        static TimerResult UpdatePackages(Button& text)
         {
             System::GetOutdatedPackagesAsync(
                 [&text, weakLifetime = text.GetLifetime()](uint32_t numOutdatedPackages)
@@ -223,7 +223,7 @@ namespace Bar
                         text.SetText(Config::Get().packageOutOfDateIcon);
                         text.SetVisible(true);
                         text.SetClass("package-outofdate");
-                        text.SetTooltip("Updates available! (" + std::to_string(numOutdatedPackages) + " packages)");
+                        text.SetTooltip("Click to update! (" + std::to_string(numOutdatedPackages) + " updates)");
                     }
                     else
                     {
@@ -738,13 +738,18 @@ namespace Bar
     /// Out-of-date package count; hidden while there are none
     void WidgetPackages(Widget& parent, Side)
     {
-        auto text = Widget::Create<Text>();
+        auto text = Widget::Create<Button>();
         text->SetText("");
         text->SetVisible(false);
         text->SetClass("package-empty");
+        text->OnClick(
+            [](Button&)
+            {
+                System::RunUpdateInTerminal();
+            });
         text->AddClass("widget");
         text->SetAngle(Utils::GetAngle());
-        text->AddTimer<Text>(DynCtx::UpdatePackages, 1000 * Config::Get().checkUpdateInterval, TimerDispatchBehaviour::ImmediateDispatch);
+        text->AddTimer<Button>(DynCtx::UpdatePackages, 1000 * Config::Get().checkUpdateInterval, TimerDispatchBehaviour::ImmediateDispatch);
 
         // Fix alignment when icons are always upside
         if (RotatedIcons())
@@ -1463,7 +1468,7 @@ namespace Bar
         case 'B': anchor = Anchor::Bottom | Anchor::Left | Anchor::Right; break;
         case 'L': anchor = Anchor::Left | Anchor::Top | Anchor::Bottom; break;
         case 'R': anchor = Anchor::Right | Anchor::Top | Anchor::Bottom; break;
-        default: LOG("Invalid location char \"" << Config::Get().location << "\"!"); anchor = Anchor::Top | Anchor::Left | Anchor::Right;
+        default: LOG_ERROR("Invalid location char \"" << Config::Get().location << "\"!"); anchor = Anchor::Top | Anchor::Left | Anchor::Right;
         }
         window.SetAnchor(anchor);
         // An auto-hiding bar floats above the windows instead of reserving space for itself.

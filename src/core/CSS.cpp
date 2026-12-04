@@ -35,7 +35,7 @@ namespace CSS
         sass_compile_file_context(ctx);
         if (sass_context_get_error_status(ctxout))
         {
-            LOG("Error compiling SCSS: " << sass_context_get_error_message(ctxout));
+            LOG_ERROR("Compiling SCSS: " << sass_context_get_error_message(ctxout));
             return false;
         }
 
@@ -44,7 +44,7 @@ namespace CSS
         gtk_css_provider_load_from_data(sProvider, data.c_str(), data.length(), &err);
         if (err != nullptr)
         {
-            LOG("Error loading compiled SCSS: " << err->message);
+            LOG_ERROR("Loading compiled SCSS: " << err->message);
             g_error_free(err);
             err = nullptr;
             return false;
@@ -68,7 +68,7 @@ namespace CSS
         gtk_css_provider_load_from_path(sProvider, cssFile.c_str(), &err);
         if (err != nullptr)
         {
-            LOG("Error loading CSS: " << err->message);
+            LOG_ERROR("Loading CSS: " << err->message);
             g_error_free(err);
             return false;
         }

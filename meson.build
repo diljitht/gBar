@@ -157,3 +157,10 @@ install_data(
    'themes/dracula.css'],
   install_dir: get_option('datadir') / 'gBar' / 'themes'
 )
+
+# Shell completions
+install_data('data/completions/gBar.bash',
+  install_dir: get_option('datadir') / 'bash-completion' / 'completions',
+  rename: 'gBar')
+install_data('data/completions/_gBar',
+  install_dir: get_option('datadir') / 'zsh' / 'site-functions')

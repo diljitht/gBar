@@ -179,7 +179,7 @@ namespace System
 
         // TODO: This is the wrong place to do this, since we don't know whether it is actually disabled.
         // A RuntimeConfig would be better, but it works for now.
-        LOG("Couldn't open battery charge files! Disabling battery widget.");
+        LOG("Warning: Couldn't open battery charge files, disabling the battery widget.");
         return -1;
     }
 
@@ -556,7 +556,7 @@ namespace System
                             currentlyRunning = false;
                             if (!data->valid)
                             {
-                                LOG("GetOutdatedPackages: Command failed or returned an invalid count. Disabling package widget!");
+                                LOG_ERROR("GetOutdatedPackages: Command failed or returned an invalid count. Disabling package widget!");
                                 RuntimeConfig::Get().hasPackagesScript = false;
                             }
                         }
@@ -603,7 +603,88 @@ namespace System
         // GLib reaps the child for us.
         if (!g_spawn_async(nullptr, const_cast<char**>(argv), nullptr, G_SPAWN_STDOUT_TO_DEV_NULL, nullptr, nullptr, nullptr, &error))
         {
-            LOG("Failed to run \"" << command << "\": " << (error ? error->message : "unknown error"));
+            LOG_ERROR("Failed to run \"" << command << "\": " << (error ? error->message : "unknown error"));
+            if (error)
+                g_error_free(error);
+        }
+    }
+
+    void RunUpdateInTerminal()
+    {
+        const std::string& command = Config::Get().updateCommand;
+        if (command.empty())
+        {
+            LOG_ERROR("UpdateCommand is empty; set it in the config (e.g. UpdateCommand: yay -Syu).");
+            return;
+        }
+
+        // Which terminal: configured, $TERMINAL, or the first installed known one
+        std::string terminal = Config::Get().terminal;
+        if (terminal.empty() || terminal == "auto")
+        {
+            terminal.clear();
+            const char* env = std::getenv("TERMINAL");
+            if (env && env[0])
+                terminal = env;
+            for (const char* candidate : {"kitty", "alacritty", "foot", "wezterm", "ghostty", "konsole", "gnome-terminal", "xfce4-terminal", "xterm"})
+            {
+                if (!terminal.empty())
+                    break;
+                gchar* found = g_find_program_in_path(candidate);
+                if (found)
+                    terminal = candidate;
+                g_free(found);
+            }
+        }
+        if (terminal.empty())
+        {
+            LOG_ERROR("No terminal emulator found to run the update. Install one or set Terminal in the config.");
+            return;
+        }
+
+        gint termArgc = 0;
+        gchar** termArgv = nullptr;
+        GError* error = nullptr;
+        if (!g_shell_parse_argv(terminal.c_str(), &termArgc, &termArgv, &error))
+        {
+            LOG_ERROR("Invalid Terminal \"" << terminal << "\": " << (error ? error->message : "unknown error"));
+            if (error)
+                g_error_free(error);
+            return;
+        }
+        std::vector<std::string> argv(termArgv, termArgv + termArgc);
+        g_strfreev(termArgv);
+        if (argv.empty())
+            return;
+
+        // How terminals take the command to run
+        const std::string name = std::filesystem::path(argv[0]).filename().string();
+        if (name == "gnome-terminal")
+            argv.push_back("--");
+        else if (name == "wezterm")
+        {
+            argv.push_back("start");
+            argv.push_back("--");
+        }
+        else
+            argv.push_back("-e");
+        argv.push_back("/bin/sh");
+        argv.push_back("-c");
+        // Keep the window open so that the output can be read and passwords can be typed
+        argv.push_back(command + "; printf '\\nPress Enter to close...'; read -r _");
+
+        std::vector<char*> args;
+        args.reserve(argv.size() + 1);
+        for (auto& arg : argv)
+            args.push_back(arg.data());
+        args.push_back(nullptr);
+        LOG("Running update in terminal: " << terminal << " -> " << command);
+        error = nullptr;
+        if (!g_spawn_async(nullptr, args.data(), nullptr,
+                           static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL), nullptr, nullptr,
+                           nullptr, &error))
+        {
+            LOG_ERROR("Failed to start terminal \"" << argv[0] << "\": " << (error ? error->message : "unknown error"));
             if (error)
                 g_error_free(error);
         }
@@ -625,7 +706,7 @@ namespace System
                           static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL), nullptr, nullptr,
                           nullptr, nullptr, &status, &error))
         {
-            LOG("Failed to run " << argv[0] << ": " << (error ? error->message : "unknown error"));
+            LOG_ERROR("Failed to run " << argv[0] << ": " << (error ? error->message : "unknown error"));
             if (error)
                 g_error_free(error);
             return -1;
@@ -763,7 +844,7 @@ namespace System
                     status = RunSync(
                         {"/bin/sh", "-c", "exec setsid -f " + Config::Get().hyprsunsetCommand + " -t " + temperature + " >/dev/null 2>&1"});
                 if (status != 0)
-                    LOG("Night light: Failed to set the temperature to " << temperature << "K");
+                    LOG_ERROR("Night light: Failed to set the temperature to " << temperature << "K");
                 nightLightEnabled = QueryNightLight();
             },
             enabled);

@@ -51,7 +51,7 @@ namespace AMDGPU
     {
         if (!RuntimeConfig::Get().hasAMD)
         {
-            LOG("Error: Called AMD GetUtilization, but AMD GPU wasn't found!");
+            LOG_ERROR("Called AMD GetUtilization, but AMD GPU wasn't found!");
             return {};
         }
 
@@ -65,7 +65,7 @@ namespace AMDGPU
     {
         if (!RuntimeConfig::Get().hasAMD)
         {
-            LOG("Error: Called AMD GetTemperature, but AMD GPU wasn't found!");
+            LOG_ERROR("Called AMD GetTemperature, but AMD GPU wasn't found!");
             return {};
         }
 
@@ -86,7 +86,7 @@ namespace AMDGPU
     {
         if (!RuntimeConfig::Get().hasAMD)
         {
-            LOG("Error: Called AMD GetVRAM, but AMD GPU wasn't found!");
+            LOG_ERROR("Called AMD GetVRAM, but AMD GPU wasn't found!");
             return {};
         }
         VRAM mem{};

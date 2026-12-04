@@ -126,7 +126,7 @@ namespace SNI
                 data->item.gathering = false;
             if (err)
             {
-                LOG("SNI: g_dbus_connection_call failed with: " << err->message);
+                LOG_ERROR("SNI: g_dbus_connection_call failed with: " << err->message);
                 g_error_free(err);
                 return;
             }
@@ -163,7 +163,7 @@ namespace SNI
                 }
                 else
                 {
-                    LOG("SNI: Error querying tooltip");
+                    LOG_ERROR("SNI: Error querying tooltip");
                 }
                 LOG("SNI: Tooltip: " << data->item.tooltip);
                 g_variant_unref(tooltip);
@@ -183,7 +183,7 @@ namespace SNI
                     }
                     else
                     {
-                        LOG("SNI: Error querying title");
+                        LOG_ERROR("SNI: Error querying title");
                     }
                     LOG("SNI: Fallback tooltip: " << data->item.tooltip);
                 }
@@ -244,7 +244,7 @@ namespace SNI
                     pixbuf = gdk_pixbuf_new_from_file(iconName.c_str(), &err);
                     if (err)
                     {
-                        LOG("SNI: gdk_pixbuf_new_from_file failed: " << err->message);
+                        LOG_ERROR("SNI: gdk_pixbuf_new_from_file failed: " << err->message);
                         g_error_free(err);
                     }
                 }
@@ -255,7 +255,7 @@ namespace SNI
                     pixbuf = gtk_icon_theme_load_icon(defaultTheme, iconName.c_str(), 64, GTK_ICON_LOOKUP_FORCE_SVG, &err);
                     if (err)
                     {
-                        LOG("SNI: gtk_icon_theme_load_icon failed: " << err->message);
+                        LOG_ERROR("SNI: gtk_icon_theme_load_icon failed: " << err->message);
                         g_error_free(err);
                     }
                 }
@@ -278,7 +278,7 @@ namespace SNI
                 if (!iconPixmap || !g_variant_is_of_type(iconPixmap, G_VARIANT_TYPE("a(iiay)")))
                 {
                     // All icon locations have failed, bail.
-                    LOG("SNI: Cannot create item due to missing icon!");
+                    LOG_ERROR("SNI: Cannot create item due to missing icon!");
                     return;
                 }
                 for (gsize i = 0; i < g_variant_n_children(iconPixmap); ++i)
@@ -293,7 +293,7 @@ namespace SNI
                     if (width <= 0 || height <= 0 || width > std::numeric_limits<int>::max() / 4 ||
                         size_t(height) > std::numeric_limits<size_t>::max() / (size_t(width) * 4) || length != size_t(width) * size_t(height) * 4)
                     {
-                        LOG("SNI: Invalid icon pixmap dimensions or byte count");
+                        LOG_ERROR("SNI: Invalid icon pixmap dimensions or byte count");
                         continue;
                     }
                     uint8_t* iconData = new uint8_t[length];
@@ -324,7 +324,7 @@ namespace SNI
                                G_VARIANT_TYPE("(a{sv})"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, +onAsyncResult, data);
         if (err)
         {
-            LOG("SNI: g_dbus_connection_call failed with: " << err->message);
+            LOG_ERROR("SNI: g_dbus_connection_call failed with: " << err->message);
             g_error_free(err);
         }
     }
@@ -455,7 +455,7 @@ namespace SNI
             clientsToQuery.erase(toRegisterIt);
         }
 
-        LOG("SNI: Cannot remove unregistered bus name " << name);
+        LOG_ERROR("SNI: Cannot remove unregistered bus name " << name);
         return;
     }
 
@@ -472,7 +472,7 @@ namespace SNI
         g_dbus_connection_flush_sync(dbusConnection, nullptr, &err);
         if (err)
         {
-            LOG("SNI: g_dbus_connection_call_sync failed: " << err->message);
+            LOG_ERROR("SNI: g_dbus_connection_call_sync failed: " << err->message);
             g_error_free(err);
         }
         auto itemIt = std::find_if(items.begin(), items.end(),
@@ -482,7 +482,7 @@ namespace SNI
                                    });
         if (itemIt == items.end())
         {
-            LOG("SNI: Couldn't update " << name << "!");
+            LOG_ERROR("SNI: Couldn't update " << name << "!");
             return;
         }
         GatherItemProperties(**itemIt,
@@ -501,7 +501,7 @@ namespace SNI
         g_dbus_connection_flush_sync(dbusConnection, nullptr, &err);
         if (err)
         {
-            LOG("SNI: g_dbus_connection_call_sync failed: " << err->message);
+            LOG_ERROR("SNI: g_dbus_connection_call_sync failed: " << err->message);
             g_error_free(err);
         }
 
@@ -608,7 +608,7 @@ namespace SNI
             g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(watcherSkeleton), connection, "/StatusNotifierWatcher", &err);
             if (err)
             {
-                LOG("SNI: Failed to connect to dbus! Disabling SNI. Error: " << err->message);
+                LOG_ERROR("SNI: Failed to connect to dbus! Disabling SNI. Error: " << err->message);
                 RuntimeConfig::Get().hasSNI = false;
                 g_error_free(err);
                 return;
@@ -629,7 +629,7 @@ namespace SNI
         auto emptyCallback = [](GDBusConnection*, const char*, void*) {};
         auto lostName = [](GDBusConnection*, const char*, void*)
         {
-            LOG("SNI: Lost Name! Disabling SNI!");
+            LOG_ERROR("SNI: Lost Name! Disabling SNI!");
             RuntimeConfig::Get().hasSNI = false;
         };
         auto flags = G_BUS_NAME_OWNER_FLAGS_REPLACE;

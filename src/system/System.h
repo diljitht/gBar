@@ -129,6 +129,8 @@ namespace System
 
     // ---- Packages ----
 
+    /// Runs UpdateCommand in a terminal window (see Terminal). The window stays open until Enter is pressed.
+    void RunUpdateInTerminal();
     /// Runs CheckPackagesCommand in the background and reports the number of out-of-date packages.
     /// One check at a time; the latest handler wins, including while delivery is queued.
     /// Delivered on the GTK main loop. The caller must guard the lifetime of captured widgets.

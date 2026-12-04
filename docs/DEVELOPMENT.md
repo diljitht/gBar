@@ -20,7 +20,7 @@ Try a config or theme without touching your own: `gBar --config DIR bar <monitor
 * Public functions and classes get a `///` (or `/** */`) comment that says what they do, not how. Every file starts
   with an `@file`/`@brief` comment.
 * Prefer C++ casts (`static_cast`, GTK's `GTK_WIDGET()` style macros) over C casts.
-* Use `LOG("...")` for messages and `ASSERT` only for unrecoverable start-up errors.
+* `LOG("...")` writes to the log file only. `LOG_ERROR("...")` also prints `gBar: error: ...` to stderr: use it for failures the user can act on, and say what failed and why. Warnings and progress are `LOG`. `ASSERT` is only for unrecoverable start-up errors.
 
 ## Static analysis
 

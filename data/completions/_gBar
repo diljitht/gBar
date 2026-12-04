@@ -1,0 +1,38 @@
+#compdef gBar
+# zsh completion for gBar
+# Installed to /usr/share/zsh/site-functions/_gBar
+
+_gbar_monitors() {
+    local -a monitors
+    if (( $+commands[hyprctl] )); then
+        monitors=(${(f)"$(hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}')"})
+        _describe -t monitors 'monitor' monitors
+    fi
+}
+
+_gbar_widgets() {
+    local -a widgets plugins
+    widgets=(
+        'bar:the main status bar'
+        'audio:audio volume flyin'
+        'mic:microphone volume flyin'
+        'toggle:show/hide the running bar'
+        'show:show the running bar'
+        'hide:hide the running bar'
+    )
+    local dir file
+    for dir in $HOME/.local/lib/gBar /usr/local/lib/gBar /usr/lib/gBar; do
+        for file in $dir/lib*.so(N); do
+            file=${file:t:r}
+            plugins+=(${file#lib})
+        done
+    done
+    _describe -t widgets 'widget' widgets
+    (( $#plugins )) && _describe -t plugins 'plugin' plugins
+}
+
+_arguments -s \
+    '(- *)'{-h,--help}'[print the help page and exit]' \
+    '(-c --config)'{-c,--config}'[use DIR/config and DIR/themes first]:config directory:_directories' \
+    '1:widget:_gbar_widgets' \
+    '2:monitor:_gbar_monitors'

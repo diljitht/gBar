@@ -4,6 +4,13 @@ A fork of [scorpion-26/gBar](https://github.com/scorpion-26/gBar). Thanks to sco
 
 This README documents only changes from the original. For shared features, general build and usage instructions, configuration, styling, plugins, and troubleshooting, see the [original README](https://github.com/scorpion-26/gBar#readme). Apply the fork-specific dependency and path changes below when following those instructions.
 
+## Output, logging and completion
+
+- **Terminal output:** gBar only prints errors, as `gBar: error: <message>`, to stderr. Each message names what failed, so you can search for it in the docs or the code. Repeated errors are printed once.
+- **Log file:** everything else (info, warnings, every error) goes to `$XDG_RUNTIME_DIR/gBar-<pid>.log`. The first error tells you the path.
+- **Updates:** clicking the Packages widget runs `UpdateCommand` (default `yay -Syu`) in a terminal (`Terminal`, default: `$TERMINAL`, otherwise the first installed of kitty, alacritty, foot, wezterm, ghostty, konsole, gnome-terminal, xfce4-terminal, xterm). The window stays open until you press Enter.
+- **Completion:** bash and zsh completion of options, widgets, commands, monitors (via `hyprctl`) and plugins is installed to `/usr/share/bash-completion/completions/gBar` and `/usr/share/zsh/site-functions/_gBar`.
+
 ## Documentation
 
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): source layout, start-up, configuration and themes, Hyprland integration, safety rules
@@ -45,7 +52,7 @@ The package installs a fully commented default config with every option, its def
 - **Background transparency:** The bar background uses 85% opacity without dimming text or icons. Adjust `$bar-opacity` in your theme's `.scss` (`0` = transparent, `1` = opaque), or the alpha in the `.bar` RGBA color in `style.css`. This also affects audio fly-ins, which share the `.bar` class; tooltips and menus remain opaque. Existing custom themes need the same background rule to enable transparency.
 - **Clock hover:** An optional animated additional date/time label appears on hover while the normal clock stays visible. `TimeFullOnHover` defaults to `false`; `DateTimeStyleFull` controls the additional label.
 - **Hyprland scratchpads:** Special workspaces appear as named buttons in a separate group. Clicking toggles the scratchpad, and long names do not stretch regular workspace buttons. Requires `UseHyprlandIPC: true`.
-- **Workspace commands:** Lua-style `hl.dsp` commands are attempted first, with legacy command fallback on failure, for compatibility with newer Hyprland versions.
+- **Workspace commands:** Lua-style `hl.dsp` commands (Hyprland 0.55 or newer); the legacy dispatcher syntax is no longer supported.
 - **Audio backend:** Direct PipeWire/SPA monitoring replaces `libpulse`; asynchronous `wpctl` commands replace `pamixer` for volume and mute changes.
 - **GPU monitoring:** NVIDIA support and the `WithNvidia` Meson option are removed. AMD support is retained.
 - **Tray styling:** Menu backgrounds, text, selection colors, and separators are adjusted, and a fixed tray-container offset is removed.

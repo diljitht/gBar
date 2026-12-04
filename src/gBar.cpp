@@ -54,7 +54,7 @@ static gboolean ReloadProcess(void* data)
         if (descriptorFlags < 0 || fcntl(lockFd, F_SETFD, descriptorFlags & ~FD_CLOEXEC) != 0 ||
             setenv(reloadLockFdEnv, std::to_string(lockFd).c_str(), 1) != 0)
         {
-            LOG("Failed to preserve widget lock while reloading: " << std::strerror(errno));
+            LOG_ERROR("Failed to preserve widget lock while reloading: " << std::strerror(errno));
             if (descriptorFlags >= 0)
                 fcntl(lockFd, F_SETFD, descriptorFlags);
             unsetenv(reloadLockFdEnv);
@@ -65,7 +65,7 @@ static gboolean ReloadProcess(void* data)
     if (descriptorFlags >= 0)
         fcntl(lockFd, F_SETFD, descriptorFlags);
     unsetenv(reloadLockFdEnv);
-    LOG("Failed to reload gBar: " << std::strerror(errno));
+    LOG_ERROR("Failed to reload gBar: " << std::strerror(errno));
     return G_SOURCE_REMOVE;
 }
 
@@ -110,7 +110,7 @@ static void WatchFile(ReloadContext& context, const std::string& path)
     g_object_unref(file);
     if (!monitor)
     {
-        LOG("Cannot watch " << watchedPath << ": " << (error ? error->message : "unknown error"));
+        LOG_ERROR("Cannot watch " << watchedPath << ": " << (error ? error->message : "unknown error"));
         if (error)
             g_error_free(error);
     }
@@ -139,39 +139,41 @@ static void RequestShutdown(int sig)
 
 void PrintHelp()
 {
-    LOG("==============================================\n"
-        "|                gBar                        |\n"
-        "==============================================\n"
-        "gBar, a fast status bar + widgets\n"
-        "\n"
-        "Basic usage: \n"
-        "\tgBar [OPTIONS...] WIDGET [MONITOR]\n"
-        "\n"
-        "Sample usage:\n"
-        "\tgBar bar DP-1 \tOpens the status bar on monitor \"DP-1\"\n"
-        "\tgBar bar 0    \tOpens the status bar on monitor 0 (Legacy)\n"
-        "\tgBar audio    \tOpens the audio flyin on the current monitor\n"
-        "\tgBar toggle   \tShows/hides the running bar(s), e.g. from a Hyprland keybind:\n"
-        "\t              \t   bind = SUPER, B, exec, gBar toggle\n"
-        "\n"
-        "All options:\n"
-        "\t--help/-h      \tPrints this help page and exits afterwards\n"
-        "\t--config/-c DIR\tUses DIR/config and DIR/themes/<theme>.(s)css before the standard locations.\n"
-        "\t               \t   DIR cannot contain path shorthands like e.g. \"~\"\n"
-        "\n"
-        "Files (the first one found is used):\n"
-        "\tconfig         \t~/.config/gBar/config, /usr/share/gBar/config\n"
-        "\ttheme          \t~/.local/share/gBar/themes/<theme>.(s)css, /usr/share/gBar/themes/<theme>.(s)css\n"
-        "\n"
-        "All available widgets:\n"
-        "\tbar            \tThe main status bar\n"
-        "\taudio          \tAn audio volume slider flyin\n"
-        "\tmic            \tA microphone volume slider flyin\n"
-        "\n"
-        "Commands for a running bar (optionally followed by a monitor):\n"
-        "\ttoggle         \tShow/hide the bar (auto-hide: pin it open / release it)\n"
-        "\tshow, hide     \tShow or hide the bar\n"
-        "\t[plugin]       \tTries to open and run the plugin lib[plugin].so\n");
+    std::cout << ("==============================================\n"
+                  "|                gBar                        |\n"
+                  "==============================================\n"
+                  "gBar, a fast status bar + widgets\n"
+                  "\n"
+                  "Basic usage: \n"
+                  "\tgBar [OPTIONS...] WIDGET [MONITOR]\n"
+                  "\n"
+                  "Sample usage:\n"
+                  "\tgBar bar DP-1 \tOpens the status bar on monitor \"DP-1\"\n"
+                  "\tgBar bar 0    \tOpens the status bar on monitor 0 (by index)\n"
+                  "\tgBar audio    \tOpens the audio flyin on the current monitor\n"
+                  "\tgBar toggle   \tShows/hides the running bar(s), e.g. from a Hyprland keybind:\n"
+                  "\t              \t   bind = SUPER, B, exec, gBar toggle\n"
+                  "\n"
+                  "All options:\n"
+                  "\t--help/-h      \tPrints this help page and exits afterwards\n"
+                  "\t--config/-c DIR\tUses DIR/config and DIR/themes/<theme>.(s)css before the standard locations.\n"
+                  "\t               \t   DIR cannot contain path shorthands like e.g. \"~\"\n"
+                  "\n"
+                  "Files (the first one found is used):\n"
+                  "\tconfig         \t~/.config/gBar/config, /usr/share/gBar/config\n"
+                  "\ttheme          \t~/.local/share/gBar/themes/<theme>.(s)css, /usr/share/gBar/themes/<theme>.(s)css\n"
+                  "\n"
+                  "All available widgets:\n"
+                  "\tbar            \tThe main status bar\n"
+                  "\taudio          \tAn audio volume slider flyin\n"
+                  "\tmic            \tA microphone volume slider flyin\n"
+                  "\n"
+                  "Commands for a running bar (optionally followed by a monitor):\n"
+                  "\ttoggle         \tShow/hide the bar (auto-hide: pin it open / release it)\n"
+                  "\tshow, hide     \tShow or hide the bar\n"
+                  "\t[plugin]       \tTries to open and run the plugin lib[plugin].so\n"
+                  "\n"
+                  "Messages: only errors are printed here; everything else is in $XDG_RUNTIME_DIR/gBar-<pid>.log\n");
 }
 
 void CreateWidget(const std::string& widget, Window& window)
@@ -250,13 +252,13 @@ int main(int argc, char** argv)
     }
     if (widget == "")
     {
-        LOG("Error: Widget to open not specified!\n");
+        LOG_ERROR("Widget to open not specified!");
         PrintHelp();
         return 0;
     }
     if (argc <= 1)
     {
-        LOG("Error: Too little arguments\n");
+        LOG_ERROR("Too little arguments.");
         PrintHelp();
         return 0;
     }
@@ -265,7 +267,7 @@ int main(int argc, char** argv)
     {
         if (Control::Send(widget, monitorName) == 0)
         {
-            LOG("No running bar found" << (monitorName.empty() ? "" : " on " + monitorName) << ".");
+            LOG_ERROR("No running bar found" << (monitorName.empty() ? "" : " on " + monitorName) << ".");
             return 1;
         }
         return 0;
@@ -277,7 +279,7 @@ int main(int argc, char** argv)
     action.sa_flags = SA_RESTART;
     if (sigaction(SIGINT, &action, nullptr) != 0 || sigaction(SIGTERM, &action, nullptr) != 0)
     {
-        LOG("Cannot install shutdown handlers: " << std::strerror(errno));
+        LOG_ERROR("Cannot install shutdown handlers: " << std::strerror(errno));
         return 1;
     }
 
@@ -290,7 +292,7 @@ int main(int argc, char** argv)
         const char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
         if (!runtimeDir || runtimeDir[0] != '/')
         {
-            LOG("A valid XDG_RUNTIME_DIR is required for widget locking.");
+            LOG_ERROR("A valid XDG_RUNTIME_DIR is required for widget locking.");
             return 1;
         }
         int dirFd = open(runtimeDir, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
@@ -299,7 +301,7 @@ int main(int argc, char** argv)
         {
             if (dirFd >= 0)
                 close(dirFd);
-            LOG("XDG_RUNTIME_DIR must be a private directory owned by the current user.");
+            LOG_ERROR("XDG_RUNTIME_DIR must be a private directory owned by the current user.");
             return 1;
         }
 
@@ -326,7 +328,7 @@ int main(int argc, char** argv)
             if (!reusedLock)
             {
                 close(dirFd);
-                LOG("Cannot validate inherited widget lock.");
+                LOG_ERROR("Cannot validate inherited widget lock.");
                 return 1;
             }
         }
@@ -337,13 +339,13 @@ int main(int argc, char** argv)
         close(dirFd);
         if (lockFd < 0)
         {
-            LOG("Cannot open widget lock: " << std::strerror(openError));
+            LOG_ERROR("Cannot open widget lock: " << std::strerror(openError));
             return 1;
         }
         if (fstat(lockFd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_uid != geteuid() || info.st_nlink != 1)
         {
             close(lockFd);
-            LOG("Widget lock must be a regular file owned by the current user with one link.");
+            LOG_ERROR("Widget lock must be a regular file owned by the current user with one link.");
             return 1;
         }
         if (flock(lockFd, LOCK_EX | LOCK_NB) != 0)
@@ -355,7 +357,7 @@ int main(int argc, char** argv)
                 LOG("Widget already open (" << lockName << " is locked)! Exiting...");
                 return 0;
             }
-            LOG("Cannot acquire widget lock: " << std::strerror(lockError));
+            LOG_ERROR("Cannot acquire widget lock: " << std::strerror(lockError));
             return 1;
         }
         // The lock descriptor is O_CLOEXEC, so spawned programs (which always exec) don't inherit it.
@@ -398,7 +400,7 @@ int main(int argc, char** argv)
                             else if (command == "hide")
                                 window.SetVisible(false);
                             else
-                                LOG("Unknown control command: " << command);
+                                LOG_ERROR("Unknown control command: " << command);
                         });
     }
     // Only the flag is touched in signal context; GTK and cleanup run here.

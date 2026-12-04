@@ -79,7 +79,7 @@ thread and is delivered on the GTK main loop, with a lifetime check on the widge
 
 | Feature | Mechanism |
 |---|---|
-| Workspaces, scratchpads | Hyprland IPC socket (`Workspaces.cpp`); switching with `hyprctl dispatch` (no shell; Lua syntax first, legacy fallback) |
+| Workspaces, scratchpads | Hyprland IPC socket (`Workspaces.cpp`); switching with `hyprctl dispatch` (no shell; Lua syntax, Hyprland >= 0.55) |
 | Window title | wlr-foreign-toplevel protocol |
 | Logout, restart, shutdown | `hyprshutdown` (configurable commands) |
 | Lock | `hyprlock` (configurable) |
@@ -92,4 +92,4 @@ thread and is delivered on the GTK main loop, with a lifetime check on the widge
   `System::RunSync` (argv, no shell). Only commands from the user's own config go through `/bin/sh`.
 * Files under `/sys` and `/proc` are parsed with `Utils::ParseNumber`, never `atoi`.
 * Runtime files (locks, sockets, logs) live in `$XDG_RUNTIME_DIR`, never at a fixed name in `/tmp`.
-* `LOG()` and `ASSERT()` are single statements and thread safe.
+* `LOG()`, `LOG_ERROR()` and `ASSERT()` are single statements and thread safe. Only errors reach the terminal; the rest is in the log file.

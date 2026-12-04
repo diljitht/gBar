@@ -23,18 +23,6 @@ const std::string& Config::GetLoadedPath()
     return loadedConfigPath;
 }
 
-void PrintLegacyVariable(const std::string_view& oldName, const std::string_view& newName)
-{
-    LOG("Warning: Legacy variable \"" << oldName << "\" used.");
-    LOG("         Please consider switching to its new alias \"" << newName << "\" instead!");
-}
-
-void PrintLegacyNotation(const std::string_view& variableName, const std::string_view& newNotation)
-{
-    LOG("Warning: Legacy notation for \"" << variableName << "\" used.");
-    LOG("         Please consider switching to its new alias \"" << newNotation << "\" instead!");
-}
-
 template<typename T>
 bool ApplyProperty(T& propertyToSet, const std::string_view& value)
 {
@@ -51,7 +39,7 @@ bool ApplyProperty(T& propertyToSet, const std::string_view& value)
             return true;
         }
     }
-    LOG("Invalid numeric property: " << value);
+    LOG_ERROR("Invalid numeric property: " << value);
     return false;
 }
 
@@ -85,7 +73,7 @@ bool ApplyProperty<double>(double& propertyToSet, const std::string_view& value)
             return true;
         }
     }
-    LOG("Invalid numeric property: " << value);
+    LOG_ERROR("Invalid numeric property: " << value);
     return false;
 }
 
@@ -109,7 +97,7 @@ bool ApplyProperty<char>(char& propertyToSet, const std::string_view& value)
 {
     if (value.size() != 1)
     {
-        LOG("Invalid size for char property: " << value);
+        LOG_ERROR("Invalid size for char property: " << value);
         return false;
     }
     propertyToSet = value[0];
@@ -130,7 +118,7 @@ bool ApplyProperty<bool>(bool& propertyToSet, const std::string_view& value)
     }
     else
     {
-        LOG("Invalid value for bool property: " << value);
+        LOG_ERROR("Invalid value for bool property: " << value);
         return false;
     }
     return true;
@@ -178,7 +166,7 @@ bool ApplyProperty(std::vector<T>& propertyToSet, const std::string_view& value)
     size_t endBracket = value.find(']');
     if (beginBracket == std::string::npos || endBracket == std::string::npos)
     {
-        LOG("Error: Missing [ or ] for vector property!");
+        LOG_ERROR("Missing [ or ] for vector property!");
         return false;
     }
     std::string_view elems = value.substr(beginBracket, endBracket - beginBracket + 1);
@@ -247,7 +235,7 @@ bool AddConfigVar(const std::string& propertyName, T& propertyToSet, std::string
     }
     else
     {
-        LOG("Invalid value for " << propertyName << ": " << value);
+        LOG_ERROR("Invalid value for " << propertyName << ": " << value);
     }
 
     setConfig = true;
@@ -278,7 +266,7 @@ void Config::Load(const std::string& overrideConfigLocation)
     std::ifstream file(loadedConfigPath);
     if (!file.is_open())
     {
-        LOG("Failed opening config " << loadedConfigPath);
+        LOG_ERROR("Failed opening config " << loadedConfigPath);
         return;
     }
     std::string line;
@@ -321,6 +309,8 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("DateTimeStyleFull", config.dateTimeStyleFull, lineView, foundProperty);
         AddConfigVar("DateTimeLocale", config.dateTimeLocale, lineView, foundProperty);
         AddConfigVar("CheckPackagesCommand", config.checkPackagesCommand, lineView, foundProperty);
+        AddConfigVar("UpdateCommand", config.updateCommand, lineView, foundProperty);
+        AddConfigVar("Terminal", config.terminal, lineView, foundProperty);
         AddConfigVar("DiskPartition", config.diskPartition, lineView, foundProperty);
 
         AddConfigVar("ShutdownIcon", config.shutdownIcon, lineView, foundProperty);
@@ -393,37 +383,7 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("SNIPaddingTop", config.sniPaddingTop, lineView, foundProperty);
         AddConfigVar("SNIIconName", config.sniIconNames, lineView, foundProperty);
         AddConfigVar("SNIDisabled", config.sniDisabled, lineView, foundProperty);
-        // Modern map syntax
         AddConfigVar("WorkspaceSymbol", config.workspaceSymbols, lineView, foundProperty);
-
-        // Legacy WorkspaceSymbol
-        bool hasFoundProperty = false;
-        for (int i = 1; i < 10; i++)
-        {
-            // Subtract 1 to index from 1 to 9 rather than 0 to 8
-            std::string symbol;
-            hasFoundProperty = foundProperty;
-            AddConfigVar("WorkspaceSymbol-" + std::to_string(i), symbol, lineView, foundProperty);
-            if (foundProperty && !hasFoundProperty)
-            {
-                config.workspaceSymbols[i] = symbol;
-                PrintLegacyNotation("WorkspaceSymbol", "WorkspaceSymbol: [number], [symbol]");
-            }
-        }
-
-        // Legacy center configuration (CenterTime, TimeSpace)
-        hasFoundProperty = foundProperty;
-        AddConfigVar("CenterTime", config.centerWidgets, lineView, foundProperty);
-        if (foundProperty && !hasFoundProperty)
-        {
-            PrintLegacyVariable("CenterTime", "CenterWidgets");
-        }
-        hasFoundProperty = foundProperty;
-        AddConfigVar("TimeSpace", config.centerSpace, lineView, foundProperty);
-        if (foundProperty && !hasFoundProperty)
-        {
-            PrintLegacyVariable("TimeSpace", "CenterSpace");
-        }
 
         if (foundProperty == false)
         {

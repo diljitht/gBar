@@ -93,7 +93,6 @@ IconsAlwaysUp: false
 # This can cause the right widget to clip outside, if there is not enough space on screen (e.g. when opening the text)
 # Setting this to false will definitely fix this issue, but it won't look very good, since the widgets will be off-center.
 # So try to decrease "CenterSpace" first, before setting this configuration to false.
-# Legacy name: CenterTime
 # Possible values: true, false
 CenterWidgets: true
 
@@ -103,7 +102,6 @@ CenterWidgets: true
 # Although keep in mind, that a value that is too low can cause the widget to be be off-center,
 # which can also cause clipping.
 # If you can't find an optimal value, consider setting 'CenterWidgets' to false
-# Legacy name: TimeSpace
 # Possible values: 0 and up
 CenterSpace: 300
 
@@ -329,6 +327,16 @@ AudioMaxVolume: 100
 # The script should return *ONLY* a number. If it doesn't output a number, updates are no longer checked.
 # Default value is applicable for Arch Linux (needs pacman-contrib). See scripts/update.sh for a human-readable version
 CheckPackagesCommand: p="$(checkupdates)"; e=$?; if [ $e -eq 127 ] ; then exit 127; fi; if [ $e -eq 2 ] ; then echo "0" && exit 0; fi; echo "$p" | wc -l
+
+# Command that installs the updates. Clicking the Packages widget runs it in a terminal window,
+# which stays open until you press Enter.
+# Default: yay -Syu (updates repository and AUR packages; needs yay). Use e.g. "sudo pacman -Syu" for repository packages only
+UpdateCommand: yay -Syu
+
+# Terminal emulator used for UpdateCommand.
+# Possible values: auto (use $TERMINAL, otherwise the first installed one of kitty, alacritty, foot, wezterm,
+#                  ghostty, konsole, gnome-terminal, xfce4-terminal, xterm), or a terminal command such as "kitty"
+Terminal: auto
 
 # How often to check for updates. In seconds
 CheckUpdateInterval: 300

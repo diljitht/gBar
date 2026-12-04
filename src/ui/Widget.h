@@ -425,7 +425,7 @@ namespace Utils
         case 'B': return Orientation::Horizontal;
         case 'L':
         case 'R': return Orientation::Vertical;
-        default: LOG("Invalid location char \"" << Config::Get().location << "\"!"); return Orientation::Horizontal;
+        default: LOG_ERROR("Invalid location char \"" << Config::Get().location << "\"!"); return Orientation::Horizontal;
         }
     }
 
@@ -444,7 +444,7 @@ namespace Utils
             return 270;
         }
 
-        LOG("Invalid location char \"" << Config::Get().location << "\"!");
+        LOG_ERROR("Invalid location char \"" << Config::Get().location << "\"!");
         return 0;
     }
 
@@ -473,7 +473,7 @@ namespace Utils
             default: ASSERT(false, "Utils::GetTransitionType(): Invalid defaultTransition!");
             }
         }
-        default: LOG("Invalid location char \"" << Config::Get().location << "\"!"); return TransitionType::SlideLeft;
+        default: LOG_ERROR("Invalid location char \"" << Config::Get().location << "\"!"); return TransitionType::SlideLeft;
         }
     }
 }

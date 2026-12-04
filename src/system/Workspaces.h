@@ -37,12 +37,9 @@ namespace Workspaces
     /// Nothing to release (the IPC socket is opened per request)
     void Shutdown();
 
-    /**
-     * Runs `hyprctl dispatch <newSyntax>` and falls back to `hyprctl dispatch <legacySyntax>` if that fails.
-     * Hyprland >= 0.55 interprets the dispatch payload as a Lua call (`hl.dsp...`), older versions
-     * use the legacy "<dispatcher> <args>" form. The arguments are passed without a shell.
-     */
-    bool Dispatch(const std::string& newSyntax, const std::string& legacySyntax);
+    /// Runs `hyprctl dispatch <luaCall>` (Hyprland >= 0.55 Lua API, e.g. `hl.dsp.focus({ workspace = 2 })`) without a shell.
+    /// Returns false (and reports an error) if hyprctl fails.
+    bool Dispatch(const std::string& luaCall);
 
     /// Switches to workspace `workspace` (1-based ID).
     void Goto(uint32_t workspace);

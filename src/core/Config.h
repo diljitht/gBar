@@ -105,7 +105,11 @@ public:
     AutoBytes
         maxDownloadBytes; // Top limit of the network widgets download. Everything above it is considered "over". Auto: link speed or fastest seen
 
-    uint32_t audioScrollSpeed = 5;         // 5% each scroll
+    uint32_t audioScrollSpeed = 5; // 5% each scroll
+    // Command that installs the updates; run in a terminal when the Packages widget is clicked.
+    std::string updateCommand = "yay -Syu";
+    // Terminal emulator for UpdateCommand. "auto" uses $TERMINAL, then the first known terminal that is installed.
+    std::string terminal = "auto";
     uint32_t checkUpdateInterval = 5 * 60; // Interval to run the "checkPackagesCommand". In seconds
     uint32_t centerSpace = 300;            // How much space should be reserved for the center widgets.
     uint32_t maxTitleLength = 30;          // Maximum chars of the title widget. Longer titles will be shortened

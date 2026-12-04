@@ -51,7 +51,7 @@ namespace Control
         std::string dir = RuntimeDir();
         if (dir.empty())
         {
-            LOG("A valid XDG_RUNTIME_DIR is required to control a running bar.");
+            LOG_ERROR("A valid XDG_RUNTIME_DIR is required to control a running bar.");
             return 0;
         }
 
@@ -77,7 +77,7 @@ namespace Control
         int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
         if (fd < 0)
         {
-            LOG("Cannot create control socket: " << std::strerror(errno));
+            LOG_ERROR("Cannot create control socket: " << std::strerror(errno));
             return 0;
         }
 
@@ -127,7 +127,7 @@ namespace Control
         std::string dir = RuntimeDir();
         if (dir.empty() || monitor.empty())
         {
-            LOG("Remote control disabled: need XDG_RUNTIME_DIR and a monitor name.");
+            LOG_ERROR("Remote control disabled: need XDG_RUNTIME_DIR and a monitor name.");
             return;
         }
 
@@ -135,21 +135,21 @@ namespace Control
         std::string path = SocketPath(monitor);
         if (!MakeAddress(path, address))
         {
-            LOG("Remote control disabled: socket path too long.");
+            LOG_ERROR("Remote control disabled: socket path too long.");
             return;
         }
 
         int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
         if (fd < 0)
         {
-            LOG("Cannot create control socket: " << std::strerror(errno));
+            LOG_ERROR("Cannot create control socket: " << std::strerror(errno));
             return;
         }
         // Replace a socket left over by a previous instance (e.g. before a reload)
         unlink(path.c_str());
         if (bind(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0)
         {
-            LOG("Cannot bind control socket " << path << ": " << std::strerror(errno));
+            LOG_ERROR("Cannot bind control socket " << path << ": " << std::strerror(errno));
             close(fd);
             return;
         }
