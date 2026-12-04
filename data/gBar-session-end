@@ -1,0 +1,72 @@
+#!/bin/sh
+# End the Hyprland session without leaving it half-closed.
+#
+# 1. Asks every open window to close (once; dialogs that appear later, such as
+#    "save changes?", are left alone).
+# 2. Waits until all windows are gone. After a short grace period, windows that
+#    are still open need the user:
+#      - one window:   it is focused so you can act on it
+#      - several:      rofi lists them and the one you pick is focused
+# 3. Anything still open 60 s after the close request is force-quit.
+# 4. Exits Hyprland, then runs the optional command (e.g. "systemctl reboot").
+#
+# Usage: gBar-session-end [POST_COMMAND]
+
+post="$1"
+grace=3   # seconds before a window is considered to need attention
+limit=60  # seconds before remaining programs are force-quit
+
+windows() { hyprctl clients -j | jq -r '.[] | "\(.address)\t\(.class)\t\(.title)"'; }
+focus()   { hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null; }
+
+# Close request, sent once per window that exists now
+for a in $(windows | cut -f1); do
+    hyprctl dispatch "hl.dsp.window.close({ window = \"address:$a\" })" >/dev/null
+done
+
+start=$(date +%s)
+while :; do
+    list=$(windows)
+    [ -z "$list" ] && break
+
+    elapsed=$(( $(date +%s) - start ))
+    if [ "$elapsed" -ge "$limit" ]; then
+        # Stuck for too long: force-quit whatever is left
+        for pid in $(hyprctl clients -j | jq -r '.[].pid' | sort -u); do
+            kill -KILL "$pid" 2>/dev/null
+        done
+        sleep 1
+        continue
+    fi
+
+    if [ "$elapsed" -lt "$grace" ]; then
+        sleep 1
+        continue
+    fi
+
+    count=$(printf '%s\n' "$list" | wc -l)
+    if [ "$count" -eq 1 ]; then
+        addr=$(printf '%s' "$list" | cut -f1)
+        # Only steal focus if it is not already there, then wait for the user
+        [ "$(hyprctl activewindow -j | jq -r '.address // empty')" = "$addr" ] || focus "$addr"
+        sleep 1
+    else
+        # rofi returns the index of the selected line; Escape leaves it waiting
+        choice=$(printf '%s\n' "$list" | awk -F'\t' '{print $2 " - " $3}' |
+            rofi -dmenu -i -format i -p "Needs attention" \
+                 -mesg "Choose a program to finish closing")
+        if [ -n "$choice" ]; then
+            focus "$(printf '%s\n' "$list" | sed -n "$((choice + 1))p" | cut -f1)"
+            # Give the user time to act before listing again
+            sleep 5
+        else
+            sleep 1
+        fi
+    fi
+done
+
+if [ -n "$post" ]; then
+    # Detached, so it survives Hyprland exiting
+    setsid sh -c "while pidof Hyprland >/dev/null; do sleep 0.2; done; $post" >/dev/null 2>&1 &
+fi
+hyprctl dispatch 'hl.dsp.exit()' >/dev/null

@@ -38,10 +38,10 @@ public:
     std::string theme = "dracula";      // Theme name, looked up in <data dirs>/gBar/themes/<theme>.(s)css
     std::string suspendCommand = "systemctl suspend";
     std::string lockCommand = "pidof hyprlock || hyprlock";
-    // Logout/restart/shutdown go through hyprshutdown, which gracefully closes all clients first.
-    std::string exitCommand = "hyprshutdown -t \"Logging out...\"";
-    std::string rebootCommand = "hyprshutdown -t \"Restarting...\" --post-cmd \"systemctl reboot\"";
-    std::string shutdownCommand = "hyprshutdown -t \"Shutting down...\" --post-cmd \"systemctl poweroff\"";
+    // Logout/restart/shutdown go through gBar-session-end, which silently closes all clients, then exits Hyprland.
+    std::string exitCommand = "gBar-session-end";
+    std::string rebootCommand = "gBar-session-end \"systemctl reboot\"";
+    std::string shutdownCommand = "gBar-session-end \"systemctl poweroff\"";
     std::string hyprsunsetCommand = "hyprsunset"; // Started if the night light is enabled and no hyprsunset is running
     std::string hypridleCommand = "hypridle";     // Started when the hypridle widget re-enables idle handling
     std::string batteryFolder = "";               // Detected automatically when empty. Otherwise e.g. /sys/class/power_supply/BAT0

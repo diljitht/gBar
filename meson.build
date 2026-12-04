@@ -158,6 +158,9 @@ install_data(
   install_dir: get_option('datadir') / 'gBar' / 'themes'
 )
 
+# Silent logout/reboot/shutdown helper
+install_data('data/gBar-session-end', install_dir: get_option('bindir'), install_mode: 'rwxr-xr-x')
+
 # Shell completions
 install_data('data/completions/gBar.bash',
   install_dir: get_option('datadir') / 'bash-completion' / 'completions',

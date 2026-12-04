@@ -146,7 +146,7 @@ namespace System
 
     // ---- Power actions ----
 
-    // Shutdown, Reboot and ExitWM go through hyprshutdown by default
+    // Shutdown, Reboot and ExitWM go through gBar-session-end by default
     // (see ShutdownCommand, RebootCommand and ExitCommand). None of them block the bar.
     void Shutdown();
     void Reboot();

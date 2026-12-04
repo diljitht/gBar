@@ -127,21 +127,22 @@ AutoHideDelay: 500
 AutoHideTriggerSize: 2
 
 # ---------------------------------------------------------------------------------------
-# Power menu (hyprshutdown)
+# Power menu
 # ---------------------------------------------------------------------------------------
 
-# Logout, restart and shutdown use hyprshutdown (https://github.com/hyprwm/hyprshutdown),
-# which gracefully asks all applications to close before Hyprland exits.
+# Logout, restart and shutdown use gBar-session-end, which asks all windows to close and waits for them.
+# A program that needs you (e.g. unsaved changes) is focused, or several are listed in rofi.
+# Programs still open after 60 seconds are force-quit, then Hyprland exits. Needs jq and rofi.
 # The commands are run with /bin/sh. Each button has to be clicked twice to confirm.
 
 # Logout (exit Hyprland)
-ExitCommand: hyprshutdown -t "Logging out..."
+ExitCommand: gBar-session-end
 
 # Restart
-RebootCommand: hyprshutdown -t "Restarting..." --post-cmd "systemctl reboot"
+RebootCommand: gBar-session-end "systemctl reboot"
 
 # Shutdown
-ShutdownCommand: hyprshutdown -t "Shutting down..." --post-cmd "systemctl poweroff"
+ShutdownCommand: gBar-session-end "systemctl poweroff"
 
 # Lock the screen
 LockCommand: pidof hyprlock || hyprlock
