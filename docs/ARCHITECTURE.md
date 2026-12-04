@@ -81,7 +81,7 @@ thread and is delivered on the GTK main loop, with a lifetime check on the widge
 |---|---|
 | Workspaces, scratchpads | Hyprland IPC socket (`Workspaces.cpp`); switching with `hyprctl dispatch` (no shell; Lua syntax, Hyprland >= 0.55) |
 | Window title | wlr-foreign-toplevel protocol |
-| Logout, restart, shutdown | `gBar-session-end` (configurable commands) |
+| Logout, restart, shutdown | `hyprctl dispatch exit`, `systemctl` (configurable commands) |
 | Lock | `hyprlock` (configurable) |
 | Night light | `hyprsunset` + `hyprctl hyprsunset` |
 | Idle handling toggle | start/stop `hypridle` |

@@ -159,7 +159,6 @@ install_data(
 )
 
 # Silent logout/reboot/shutdown helper
-install_data('data/gBar-session-end', install_dir: get_option('bindir'), install_mode: 'rwxr-xr-x')
 
 # Shell completions
 install_data('data/completions/gBar.bash',

@@ -130,19 +130,17 @@ AutoHideTriggerSize: 2
 # Power menu
 # ---------------------------------------------------------------------------------------
 
-# Logout, restart and shutdown use gBar-session-end, which asks all windows to close and waits for them.
-# A program that needs you (e.g. unsaved changes) is focused, or several are listed in rofi.
-# Programs still open after 60 seconds are force-quit, then Hyprland exits. Needs jq and rofi.
+# Logout, restart and shutdown are left to Hyprland and systemd.
 # The commands are run with /bin/sh. Each button has to be clicked twice to confirm.
 
 # Logout (exit Hyprland)
-ExitCommand: gBar-session-end
+ExitCommand: hyprctl dispatch exit
 
 # Restart
-RebootCommand: gBar-session-end "systemctl reboot"
+RebootCommand: systemctl reboot
 
 # Shutdown
-ShutdownCommand: gBar-session-end "systemctl poweroff"
+ShutdownCommand: systemctl poweroff
 
 # Lock the screen
 LockCommand: pidof hyprlock || hyprlock
