@@ -3,7 +3,7 @@
 
 _pkgname=gBar
 pkgname=gbar-forked-git
-pkgver=r310.8e8b26e
+pkgver=r312.345d002
 pkgrel=1
 # Architectures which are atleast confirmed to somewhat work.
 arch=('x86_64' 'aarch64')
