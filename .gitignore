@@ -4,3 +4,7 @@ build
 compile_commands.json
 result
 .idea
+/pkg/
+/src/gBar/
+/gBar/
+*.pkg.tar.zst
