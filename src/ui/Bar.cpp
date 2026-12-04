@@ -1497,9 +1497,9 @@ namespace Bar
         default: LOG_ERROR("Invalid location char \"" << Config::Get().location << "\"!"); anchor = Anchor::Top | Anchor::Left | Anchor::Right;
         }
         window.SetAnchor(anchor);
-        // An auto-hiding bar floats above the windows instead of reserving space for itself.
+        // An auto-hiding bar reserves the space it currently occupies, so windows resize as it expands and collapses.
         window.SetAutoHide(Config::Get().autoHide, Config::Get().autoHideDelay, Config::Get().autoHideTriggerSize);
-        window.SetExclusive(!Config::Get().autoHide);
+        window.SetExclusive(true);
         window.SetMainWidget(std::move(mainWidget));
     }
 }

@@ -56,7 +56,7 @@ public:
 
     /// Auto-hide: The content collapses into a thin strip at the screen edge (triggerSize pixels),
     /// and expands while the pointer is on it. After the pointer left, it collapses after delayMS.
-    /// Should be set while creating the widget (OnWidget). Auto-hide windows should not be exclusive.
+    /// Should be set while creating the widget (OnWidget). Exclusive auto-hide windows reserve the current size of the surface, so windows resize when the bar expands or collapses.
     void SetAutoHide(bool enabled, uint32_t delayMS, uint32_t triggerSize);
 
     /// Visibility requested by the user (e.g. via keybind):

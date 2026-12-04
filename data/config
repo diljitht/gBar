@@ -110,7 +110,7 @@ CenterSpace: 300
 # ---------------------------------------------------------------------------------------
 
 # Hide the bar until the mouse pointer touches the screen edge the bar is located at.
-# An auto-hiding bar floats above windows instead of reserving space for itself.
+# Windows are pushed aside while the bar is shown and resize back when it collapses.
 # Independent of this option, the bar can be toggled from a Hyprland keybind:
 #     bind = SUPER, B, exec, gBar toggle      # also: gBar show, gBar hide
 # Without auto-hide, this shows/hides the bar completely. With auto-hide, it pins the bar
