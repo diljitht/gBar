@@ -39,7 +39,7 @@ public:
     std::string suspendCommand = "systemctl suspend";
     std::string lockCommand = "pidof hyprlock || hyprlock";
     // Logout/restart/shutdown are left to Hyprland and systemd.
-    std::string exitCommand = "hyprctl dispatch exit";
+    std::string exitCommand = "hyprctl dispatch \"hl.dsp.exit()\"";
     std::string rebootCommand = "systemctl reboot";
     std::string shutdownCommand = "systemctl poweroff";
     std::string hyprsunsetCommand = "hyprsunset"; // Started if the night light is enabled and no hyprsunset is running

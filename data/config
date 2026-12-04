@@ -134,7 +134,7 @@ AutoHideTriggerSize: 2
 # The commands are run with /bin/sh. Each button has to be clicked twice to confirm.
 
 # Logout (exit Hyprland)
-ExitCommand: hyprctl dispatch exit
+ExitCommand: hyprctl dispatch "hl.dsp.exit()"
 
 # Restart
 RebootCommand: systemctl reboot
