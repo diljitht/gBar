@@ -14,9 +14,13 @@
 
 post="$1"
 grace=3   # seconds before a window is considered to need attention
-limit=60  # seconds before remaining programs are force-quit
+limit=${GBAR_SESSION_LIMIT:-60}  # seconds before remaining programs are force-quit
 
-windows() { hyprctl clients -j | jq -r '.[] | "\(.address)\t\(.class)\t\(.title)"'; }
+# Testing: GBAR_SESSION_CLASS=<regex> only manages windows whose class matches,
+# GBAR_SESSION_NOEXIT=1 skips exiting Hyprland and the post command.
+filter=${GBAR_SESSION_CLASS:-.}
+
+windows() { hyprctl clients -j | jq -r --arg f "$filter" '.[] | select(.class | test($f)) | "\(.address)\t\(.class)\t\(.title)"'; }
 focus()   { hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null; }
 
 # Close request, sent once per window that exists now
@@ -32,7 +36,7 @@ while :; do
     elapsed=$(( $(date +%s) - start ))
     if [ "$elapsed" -ge "$limit" ]; then
         # Stuck for too long: force-quit whatever is left
-        for pid in $(hyprctl clients -j | jq -r '.[].pid' | sort -u); do
+        for pid in $(hyprctl clients -j | jq -r --arg f "$filter" '.[] | select(.class | test($f)) | .pid' | sort -u); do
             kill -KILL "$pid" 2>/dev/null
         done
         sleep 1
@@ -51,9 +55,9 @@ while :; do
         [ "$(hyprctl activewindow -j | jq -r '.address // empty')" = "$addr" ] || focus "$addr"
         sleep 1
     else
-        # rofi returns the index of the selected line; Escape leaves it waiting
+        # rofi returns the index of the selected line. It is re-shown every 10 s so the force-quit limit is still checked
         choice=$(printf '%s\n' "$list" | awk -F'\t' '{print $2 " - " $3}' |
-            rofi -dmenu -i -format i -p "Needs attention" \
+            timeout 10 rofi -dmenu -i -format i -p "Needs attention" \
                  -mesg "Choose a program to finish closing")
         if [ -n "$choice" ]; then
             focus "$(printf '%s\n' "$list" | sed -n "$((choice + 1))p" | cut -f1)"
@@ -64,6 +68,8 @@ while :; do
         fi
     fi
 done
+
+[ -n "$GBAR_SESSION_NOEXIT" ] && { echo "gBar-session-end: all windows closed (NOEXIT set, not exiting Hyprland)"; exit 0; }
 
 if [ -n "$post" ]; then
     # Detached, so it survives Hyprland exiting
