@@ -52,7 +52,7 @@ menu menuitem:selected {
 
 .time-icon {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
 }
 
 .time-text {
@@ -95,25 +95,25 @@ menu menuitem:selected {
 
 .nightlight-on {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #f1fa8c;
 }
 
 .nightlight-off {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #f8f8f2;
 }
 
 .hypridle-enabled {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #6272a4;
 }
 
 .hypridle-disabled {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #ff79c6;
 }
 
@@ -150,7 +150,7 @@ highlight {
 
 .audio-icon {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #ffb86c;
 }
 
@@ -170,7 +170,7 @@ highlight {
 
 .mic-icon {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #bd93f9;
 }
 
@@ -190,7 +190,7 @@ highlight {
 
 .package-outofdate {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 24px;
   color: #ff5555;
 }
 

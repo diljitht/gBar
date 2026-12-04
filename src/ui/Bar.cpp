@@ -1473,7 +1473,7 @@ namespace Bar
 
             auto right = Widget::Create<Box>();
             right->SetClass("right");
-            right->SetSpacing({6, false});
+            right->SetSpacing({4, false});
             right->SetOrientation(Utils::GetOrientation());
             Utils::SetTransform(*right, {-1, true, Alignment::Right, 0, 10});
 
