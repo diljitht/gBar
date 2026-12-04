@@ -174,21 +174,28 @@ HypridleCommand: hypridle
 # Hardware
 # ---------------------------------------------------------------------------------------
 
-# The CPU sensor to use. There is no standard location, look in /sys/class/hwmon/*/ for a
-# temp*_input file of your CPU (e.g. k10temp on AMD or coretemp on Intel).
-# Possible values: path to a file that contains the temperature in millidegrees Celsius
-#CPUThermalZone: /sys/class/hwmon/hwmon2/temp1_input
+# Hardware is detected automatically. Each option below only needs to be set if detection
+# picks the wrong device (or none, which is logged at startup), and "auto" (or an empty
+# value) means detect. A configured value that doesn't exist falls back to detection.
 
-# The card to poll when using AMDGPU. If you don't have an AMD card, you can skip this config.
-# Possible values can be found by querying /sys/class/drm
-DrmAmdCard: card0
+# The CPU temperature sensor: k10temp/zenpower (AMD), coretemp (Intel) or the CPU thermal zone (ARM).
+# Possible values: auto, or a path to a file that contains the temperature in millidegrees Celsius
+# (look in /sys/class/hwmon/*/ for a temp*_input file of your CPU)
+CPUThermalZone: auto
 
-# Relative path to AMD gpu thermal sensor, appended after /sys/class/drm/<DrmAmdCard>
-AmdGPUThermalZone: /device/hwmon/hwmon1/temp1_input
+# The AMD GPU to poll. Auto picks the AMD GPU with the most VRAM. If you don't have an AMD GPU,
+# the GPU and VRAM widgets are hidden.
+# Possible values: auto, or a card in /sys/class/drm (e.g. card0, card1)
+DrmAmdCard: auto
 
-# The folder, where the battery sensors reside. The battery widget is hidden if it doesn't exist.
-# Possible values: A folder in /sys/class/power_supply (e.g. BAT0, BAT1)
-#BatteryFolder: /sys/class/power_supply/BAT0
+# Path of the AMD GPU temperature sensor, appended after /sys/class/drm/<DrmAmdCard>
+# Possible values: auto, or e.g. /device/hwmon/hwmon1/temp1_input
+AmdGPUThermalZone: auto
+
+# The battery. Auto picks the first system battery (peripherals like wireless mice are ignored).
+# The battery widget is hidden if there is none.
+# Possible values: auto, or a folder in /sys/class/power_supply (e.g. /sys/class/power_supply/BAT0)
+BatteryFolder: auto
 
 # Threshold (in percent), when the battery is considered low and a different color
 # (as specified by the 'battery-warning' CSS property) is applied
@@ -199,9 +206,11 @@ BatteryWarnThreshold: 20
 # Possible values: any mount point
 DiskPartition: /
 
-# The network adapter to use. You can query /sys/class/net for all possible values
-# Possible values: e.g. eno1, enp3s0, wlan0
-NetworkAdapter: eno1
+# The network interface to monitor. Auto follows the default route (the interface that carries
+# your internet connection), switching when you change between Wi-Fi, Ethernet or a VPN.
+# The widget shows an icon for the connection type (Wi-Fi, Ethernet, VPN) instead of the name.
+# Possible values: auto, or an interface in /sys/class/net (e.g. enp3s0, wlan0)
+NetworkAdapter: auto
 
 # Disables the network widget when set to false
 # Possible values: true, false
@@ -224,11 +233,15 @@ NetworkIconSize: 24
 #    - Between ]50%;75%]. 0% = Min...Bytes; 100% = Max...Bytes ("mid-high")
 #    - Between ]75%;100%]. 0% = Min...Bytes; 100% = Max...Bytes ("high")
 #    - Above Max...Bytes ("over")
-# Possible values: bytes per second, 0 and up
+# The maximum is detected automatically: the negotiated link speed for wired connections.
+# Your internet speed itself can't be read from the system (that needs a speed test), and Wi-Fi
+# has no stable rate, so there it is the fastest speed seen recently (decaying over ~10 minutes,
+# at least 1 MiB/s). Set a value if you want a fixed scale, e.g. your ISP's speed.
+# Possible values: Min: bytes per second, 0 and up. Max: auto, or bytes per second
 MinDownloadBytes: 0
-MaxDownloadBytes: 10485760 # 10 * 1024 * 1024 = 10 MiB
+MaxDownloadBytes: auto
 MinUploadBytes: 0
-MaxUploadBytes: 4194304    # 4 * 1024 * 1024 = 4 MiB
+MaxUploadBytes: auto # e.g. 4194304 = 4 MiB/s
 
 # ---------------------------------------------------------------------------------------
 # Workspaces (Hyprland)
@@ -366,3 +379,10 @@ NightLightOnIcon: 󰖔
 NightLightOffIcon: 󰖨
 HypridleEnabledIcon: 󰒲
 HypridleDisabledIcon: 󰅶
+NetworkWifiIcon: 󰖩
+NetworkEthernetIcon: 󰈀
+NetworkVpnIcon: 󰖂
+NetworkOtherIcon: 󰛳
+NetworkDisconnectedIcon: 󰖪
+NetworkUpIcon: ↑
+NetworkDownIcon: ↓

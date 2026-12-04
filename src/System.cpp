@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "SNI.h"
 #include "Wayland.h"
+#include "Detect.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -74,9 +75,50 @@ namespace System
         return 0;
     }
 
+    // Resolved lazily: the configured file if it is readable, otherwise detected
+    static const std::string& CPUTempFile()
+    {
+        static std::string path = []
+        {
+            const std::string& configured = Config::Get().cpuThermalZone;
+            if (!configured.empty())
+            {
+                if (std::ifstream(configured).is_open())
+                    return configured;
+                LOG("Warning: CPUThermalZone \"" << configured << "\" cannot be read, trying to detect it.");
+            }
+            std::string detected = Detect::FindCpuTempFile();
+            LOG("CPU temperature sensor: " << (detected.empty() ? "<not found, set CPUThermalZone>" : detected));
+            return detected;
+        }();
+        return path;
+    }
+
+    // Same for the battery
+    static const std::string& BatteryFolder()
+    {
+        static std::string path = []
+        {
+            const std::string& configured = Config::Get().batteryFolder;
+            if (!configured.empty())
+            {
+                if (std::filesystem::exists(configured))
+                    return configured;
+                LOG("Warning: BatteryFolder \"" << configured << "\" doesn't exist, trying to detect it.");
+            }
+            std::string detected = Detect::FindBatteryFolder();
+            if (!detected.empty())
+                LOG("Battery: " << detected);
+            return detected;
+        }();
+        return path;
+    }
+
     double GetCPUTemp()
     {
-        std::ifstream tempFile(Config::Get().cpuThermalZone);
+        if (CPUTempFile().empty())
+            return 0.f;
+        std::ifstream tempFile(CPUTempFile());
         if (!tempFile.is_open())
         {
             return 0.f;
@@ -90,7 +132,7 @@ namespace System
 
     bool IsBatteryCharging()
     {
-        std::ifstream batteryStatus(Config::Get().batteryFolder + "/status");
+        std::ifstream batteryStatus(BatteryFolder() + "/status");
         if (batteryStatus.is_open())
         {
             std::string status;
@@ -109,8 +151,8 @@ namespace System
 
     double GetBatteryPercentage()
     {
-        std::ifstream fullChargeFile(Config::Get().batteryFolder + "/charge_full");
-        std::ifstream currentChargeFile(Config::Get().batteryFolder + "/charge_now");
+        std::ifstream fullChargeFile(BatteryFolder() + "/charge_full");
+        std::ifstream currentChargeFile(BatteryFolder() + "/charge_now");
         if (fullChargeFile.is_open() && currentChargeFile.is_open())
         {
             std::string fullChargeStr;
@@ -123,7 +165,7 @@ namespace System
         }
 
         // Try capacity
-        std::ifstream capacityFile(Config::Get().batteryFolder + "/capacity");
+        std::ifstream capacityFile(BatteryFolder() + "/capacity");
         if (capacityFile.is_open())
         {
             std::string capacityStr;
@@ -293,24 +335,69 @@ namespace System
         return Workspaces::ToggleSpecialWorkspace(index);
     }
 
+    // ---- Network ----
+
+    static Detect::NetworkInterface currentNetwork;
+    static std::chrono::steady_clock::time_point lastNetworkCheck;
+    static bool networkChecked = false;
+    static uint64_t networkGeneration = 0; // Changes with the interface, to reset the byte counters
+
     void CheckNetwork()
     {
-        std::ifstream bytes("/sys/class/net/" + Config::Get().networkAdapter + "/statistics/tx_bytes");
-        if (!bytes.is_open())
+        // Only disable the widget when there is no network hardware at all. A missing connection is shown by the widget.
+        bool hasHardware = false;
+        std::error_code error;
+        for (auto& entry : std::filesystem::directory_iterator("/sys/class/net", error))
         {
-            LOG("Cannot open network device! Disabling Network widget.");
+            if (entry.path().filename() != "lo")
+                hasHardware = true;
+        }
+        if (!hasHardware)
+        {
+            LOG("No network interface found! Disabling Network widget.");
             RuntimeConfig::Get().hasNet = false;
         }
+        const std::string& configured = Config::Get().networkAdapter;
+        if (!configured.empty() && !std::filesystem::exists("/sys/class/net/" + configured))
+            LOG("Warning: NetworkAdapter \"" << configured << "\" doesn't exist, detecting the active interface instead.");
     }
 
-    double GetNetworkBpsCommon(double dt, uint64_t& prevBytes, const std::string& deviceFile)
+    // The interface carrying the connection. Re-evaluated regularly, since it changes (Wi-Fi <-> Ethernet, VPN).
+    static const Detect::NetworkInterface& CurrentNetwork()
     {
-        if (!RuntimeConfig::Get().hasNet)
+        auto now = std::chrono::steady_clock::now();
+        if (!networkChecked || now - lastNetworkCheck > std::chrono::seconds(3))
+        {
+            networkChecked = true;
+            lastNetworkCheck = now;
+            Detect::NetworkInterface found = Detect::FindNetworkInterface(Config::Get().networkAdapter);
+            if (found.name != currentNetwork.name)
+            {
+                LOG("Network interface: " << (found.name.empty() ? "<none>" : found.name));
+                networkGeneration++;
+            }
+            currentNetwork = found;
+        }
+        return currentNetwork;
+    }
+
+    static double peakUpload = 0;
+    static double peakDownload = 0;
+
+    double GetNetworkBpsCommon(double dt, uint64_t& prevBytes, uint64_t& prevGeneration, const char* statistic)
+    {
+        const Detect::NetworkInterface& network = CurrentNetwork();
+        if (prevGeneration != networkGeneration)
+        {
+            prevGeneration = networkGeneration;
+            prevBytes = UINT64_MAX;
+        }
+        if (!RuntimeConfig::Get().hasNet || network.name.empty())
         {
             prevBytes = UINT64_MAX;
             return 0.f;
         }
-        std::ifstream bytes(deviceFile);
+        std::ifstream bytes("/sys/class/net/" + network.name + "/statistics/" + statistic);
         std::string bytesStr;
         if (!(bytes >> bytesStr))
         {
@@ -339,23 +426,57 @@ namespace System
         }
     }
 
+    // The fastest speed seen decays slowly (time constant: 10 minutes), so that a single burst doesn't flatten the widget forever.
+    static void UpdatePeak(double& peak, double bps, double dt)
+    {
+        if (std::isfinite(dt) && dt > 0)
+            peak *= std::exp(-dt / 600.0);
+        peak = std::max(peak, bps);
+    }
+
     double GetNetworkBpsUpload(double dt)
     {
         // Better safe than sorry. Isn't 32bit max only a few GB?
         static uint64_t prevUploadBytes = UINT64_MAX;
+        static uint64_t generation = 0;
         // Apparently /sys/class/net/.../statistics/[t/r]x_bytes is valid for all net devices under Linux
         // https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-net-statistics
-        return GetNetworkBpsCommon(dt, prevUploadBytes, "/sys/class/net/" + Config::Get().networkAdapter + "/statistics/tx_bytes");
+        double bps = GetNetworkBpsCommon(dt, prevUploadBytes, generation, "tx_bytes");
+        UpdatePeak(peakUpload, bps, dt);
+        return bps;
     }
 
     double GetNetworkBpsDownload(double dt)
     {
-        // Better safe than sorry. Isn't 32bit max only a few GB?
         static uint64_t prevDownloadBytes = UINT64_MAX;
-        // Apparently /sys/class/net/.../statistics/[t/r]x_bytes is valid for all net devices under Linux
-        // https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-net-statistics
-        return GetNetworkBpsCommon(dt, prevDownloadBytes, "/sys/class/net/" + Config::Get().networkAdapter + "/statistics/rx_bytes");
+        static uint64_t generation = 0;
+        double bps = GetNetworkBpsCommon(dt, prevDownloadBytes, generation, "rx_bytes");
+        UpdatePeak(peakDownload, bps, dt);
+        return bps;
     }
+
+    NetworkInfo GetNetworkInfo()
+    {
+        const Detect::NetworkInterface& network = CurrentNetwork();
+        NetworkInfo info;
+        info.name = network.name;
+        info.type = network.type;
+
+        // The real internet speed is not known to the system (it needs a speed test). Use, in this order:
+        // the configured value, the negotiated link speed (wired), or the fastest speed observed recently.
+        constexpr double floorBps = 1024 * 1024;
+        double linkSpeed = (double)Detect::NetworkLinkSpeed(network);
+        auto limit = [&](const AutoBytes& configured, double peak)
+        {
+            if (!configured.isAuto)
+                return (double)configured.value;
+            return std::max(linkSpeed > 0 ? linkSpeed : floorBps, peak);
+        };
+        info.maxUploadBps = limit(Config::Get().maxUploadBytes, peakUpload);
+        info.maxDownloadBps = limit(Config::Get().maxDownloadBytes, peakDownload);
+        return info;
+    }
+
 
     void GetOutdatedPackagesAsync(std::function<void(uint32_t)>&& returnVal)
     {

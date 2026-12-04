@@ -5,6 +5,13 @@
 #include <unordered_map>
 #include <map>
 
+// A number, that is either explicit or detected automatically ("auto")
+struct AutoBytes
+{
+    uint32_t value = 0;
+    bool isAuto = true;
+};
+
 class Config
 {
 public:
@@ -13,10 +20,12 @@ public:
     std::vector<std::string> widgetsRight = {"Tray", "Packages", "Audio", "Network", "Disk",
                                              "VRAM", "GPU",      "RAM",   "CPU",     "Battery", "Power"};
 
-    std::string cpuThermalZone = ""; // idk, no standard way of doing this.
-    std::string amdGpuThermalZone = "/device/hwmon/hwmon1/temp1_input";
-    std::string networkAdapter = "eno1"; // Is this standard?
-    std::string drmAmdCard = "card0";    // The card to poll in AMDGPU.
+    // The following hardware options are detected automatically when empty (or "auto"), see Detect.h.
+    // An explicit value always wins, but falls back to detection if it doesn't exist.
+    std::string cpuThermalZone = "";     // File with the CPU temperature
+    std::string amdGpuThermalZone = "";  // Path of the GPU temperature file relative to /sys/class/drm/<DrmAmdCard>
+    std::string networkAdapter = "";     // Network interface; follows the default route when empty
+    std::string drmAmdCard = "";         // The card to poll in AMDGPU.
     std::string theme = "dracula";       // Theme name, looked up in <data dirs>/gBar/themes/<theme>.(s)css
     std::string suspendCommand = "systemctl suspend";
     std::string lockCommand = "pidof hyprlock || hyprlock";
@@ -26,7 +35,7 @@ public:
     std::string shutdownCommand = "hyprshutdown -t \"Shutting down...\" --post-cmd \"systemctl poweroff\"";
     std::string hyprsunsetCommand = "hyprsunset"; // Started if the night light is enabled and no hyprsunset is running
     std::string hypridleCommand = "hypridle";     // Started when the hypridle widget re-enables idle handling
-    std::string batteryFolder = ""; // this can be BAT0, BAT1, etc. Usually in /sys/class/power_supply
+    std::string batteryFolder = ""; // Detected automatically when empty. Otherwise e.g. /sys/class/power_supply/BAT0
     std::map<uint32_t, std::string> workspaceSymbols;
     std::string defaultWorkspaceSymbol = "";
     std::string dateTimeStyle = "%a %D - %H:%M:%S %Z";          // A sane default
@@ -45,6 +54,13 @@ public:
     std::string micMutedIcon = "󰍭";
     std::string micHighIcon = "󰍬";
     std::string packageOutOfDateIcon = "󰏔 ";
+    std::string networkWifiIcon = "󰖩";
+    std::string networkEthernetIcon = "󰈀";
+    std::string networkVpnIcon = "󰖂";
+    std::string networkOtherIcon = "󰛳";
+    std::string networkDisconnectedIcon = "󰖪";
+    std::string networkUpIcon = "↑";
+    std::string networkDownIcon = "↓";
     std::string nightLightOnIcon = "󰖔";
     std::string nightLightOffIcon = "󰖨";
     std::string hypridleEnabledIcon = "󰒲";
@@ -75,9 +91,9 @@ public:
 
     // Controls for color progression of the network widget
     uint32_t minUploadBytes = 0;                  // Bottom limit of the network widgets upload. Everything below it is considered "under"
-    uint32_t maxUploadBytes = 4 * 1024 * 1024;    // 4 MiB Top limit of the network widgets upload. Everything above it is considered "over"
+    AutoBytes maxUploadBytes;                     // Top limit of the network widgets upload. Everything above it is considered "over". Auto: link speed or fastest seen
     uint32_t minDownloadBytes = 0;                // Bottom limit of the network widgets download. Everything above it is considered "under"
-    uint32_t maxDownloadBytes = 10 * 1024 * 1024; // 10 MiB Top limit of the network widgets download. Everything above it is considered "over"
+    AutoBytes maxDownloadBytes;                   // Top limit of the network widgets download. Everything above it is considered "over". Auto: link speed or fastest seen
 
     uint32_t audioScrollSpeed = 5;         // 5% each scroll
     uint32_t checkUpdateInterval = 5 * 60; // Interval to run the "checkPackagesCommand". In seconds

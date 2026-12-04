@@ -354,15 +354,32 @@ namespace Bar
             std::string upload = Utils::StorageUnitDynamic(bpsUp, "%0.1f%s");
             std::string download = Utils::StorageUnitDynamic(bpsDown, "%0.1f%s");
 
-            std::string text = Config::Get().networkAdapter + ": " + upload + " Up/" + download + " Down";
-            if (Config::Get().sensorTooltips)
+            System::NetworkInfo network = System::GetNetworkInfo();
+            const Config& config = Config::Get();
+            const std::string* icon = &config.networkOtherIcon;
+            switch (network.type)
             {
-                sensor.SetTooltip(text);
+            case Detect::NetType::Wifi: icon = &config.networkWifiIcon; break;
+            case Detect::NetType::Ethernet: icon = &config.networkEthernetIcon; break;
+            case Detect::NetType::Vpn: icon = &config.networkVpnIcon; break;
+            case Detect::NetType::None: icon = &config.networkDisconnectedIcon; break;
+            case Detect::NetType::Other: break;
+            }
+
+            std::string text = *icon + " " + upload + config.networkUpIcon + " " + download + config.networkDownIcon;
+            if (config.sensorTooltips)
+            {
+                sensor.SetTooltip((network.name.empty() ? "Disconnected" : network.name) + "\n" + upload + " Up / " + download + " Down");
             }
             else
             {
-                networkText->SetText(Config::Get().networkAdapter + ": " + upload + " Up/" + download + " Down");
+                networkText->SetText(text);
+                sensor.SetTooltip(network.name.empty() ? "Disconnected" : network.name);
             }
+
+            // The full scale follows the connection (link speed or fastest seen), unless configured
+            sensor.SetLimitUp({(double)config.minUploadBytes, network.maxUploadBps});
+            sensor.SetLimitDown({(double)config.minDownloadBytes, network.maxDownloadBps});
 
             sensor.SetUp(bpsUp);
             sensor.SetDown(bpsDown);
@@ -839,8 +856,6 @@ namespace Bar
                 }
 
                 auto sensor = Widget::Create<NetworkSensor>();
-                sensor->SetLimitUp({(double)Config::Get().minUploadBytes, (double)Config::Get().maxUploadBytes});
-                sensor->SetLimitDown({(double)Config::Get().minDownloadBytes, (double)Config::Get().maxDownloadBytes});
                 sensor->SetAngle(Utils::GetAngle());
                 sensor->AddTimer<NetworkSensor>(DynCtx::UpdateNetwork, DynCtx::updateTime);
                 Utils::SetTransform(*sensor, {(int)Config::Get().networkIconSize, true, Alignment::Fill});

@@ -86,6 +86,21 @@ bool ApplyProperty<double>(double& propertyToSet, const std::string_view& value)
 }
 
 template<>
+bool ApplyProperty<AutoBytes>(AutoBytes& propertyToSet, const std::string_view& value)
+{
+    if (value == "auto")
+    {
+        propertyToSet = AutoBytes{};
+        return true;
+    }
+    uint32_t parsed = 0;
+    if (!ApplyProperty(parsed, value))
+        return false;
+    propertyToSet = AutoBytes{parsed, false};
+    return true;
+}
+
+template<>
 bool ApplyProperty<char>(char& propertyToSet, const std::string_view& value)
 {
     if (value.size() != 1)
@@ -314,6 +329,13 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("MicMutedIcon", config.micMutedIcon, lineView, foundProperty);
         AddConfigVar("MicHighIcon", config.micHighIcon, lineView, foundProperty);
         AddConfigVar("PackageOutOfDateIcon", config.packageOutOfDateIcon, lineView, foundProperty);
+        AddConfigVar("NetworkWifiIcon", config.networkWifiIcon, lineView, foundProperty);
+        AddConfigVar("NetworkEthernetIcon", config.networkEthernetIcon, lineView, foundProperty);
+        AddConfigVar("NetworkVpnIcon", config.networkVpnIcon, lineView, foundProperty);
+        AddConfigVar("NetworkOtherIcon", config.networkOtherIcon, lineView, foundProperty);
+        AddConfigVar("NetworkDisconnectedIcon", config.networkDisconnectedIcon, lineView, foundProperty);
+        AddConfigVar("NetworkUpIcon", config.networkUpIcon, lineView, foundProperty);
+        AddConfigVar("NetworkDownIcon", config.networkDownIcon, lineView, foundProperty);
         AddConfigVar("NightLightOnIcon", config.nightLightOnIcon, lineView, foundProperty);
         AddConfigVar("NightLightOffIcon", config.nightLightOffIcon, lineView, foundProperty);
         AddConfigVar("HypridleEnabledIcon", config.hypridleEnabledIcon, lineView, foundProperty);
@@ -404,6 +426,13 @@ void Config::Load(const std::string& overrideConfigLocation)
             LOG("Warning: unknown config var: " << lineView);
             continue;
         }
+    }
+
+    // "auto" is the same as an empty value for the detected hardware options
+    for (std::string* option : {&config.cpuThermalZone, &config.amdGpuThermalZone, &config.networkAdapter, &config.drmAmdCard, &config.batteryFolder})
+    {
+        if (*option == "auto")
+            option->clear();
     }
 }
 

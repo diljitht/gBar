@@ -41,6 +41,7 @@ headers = [
   'src/Config.h',
   'src/CSS.h',
   'src/Paths.h',
+  'src/Detect.h',
   'src/Control.h'
 ]
 
@@ -57,6 +58,7 @@ sources = [
    'src/Plugin.cpp',
    'src/Config.cpp',
    'src/Paths.cpp',
+   'src/Detect.cpp',
    'src/Control.cpp',
    'src/CSS.cpp',
    'src/Log.cpp',

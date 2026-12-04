@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include "Detect.h"
 
 namespace System
 {
@@ -83,6 +84,16 @@ namespace System
     WorkspaceStatus GetSpecialWorkspaceStatus(uint32_t index);
     std::string GetSpecialWorkspaceName(uint32_t index);
     void ToggleSpecialWorkspace(uint32_t index);
+
+    struct NetworkInfo
+    {
+        std::string name;                         // Interface carrying the connection, empty when disconnected
+        Detect::NetType type = Detect::NetType::None;
+        double maxUploadBps = 0;                  // Full scale of the upload indicator
+        double maxDownloadBps = 0;
+    };
+    // The active interface is detected automatically (see NetworkAdapter), and follows changes.
+    NetworkInfo GetNetworkInfo();
 
     // Bytes per second upload. dx is time since last call. Will always return 0 on first run
     double GetNetworkBpsUpload(double dt);
