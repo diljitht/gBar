@@ -1384,10 +1384,10 @@ namespace Bar
             WidgetPower(parent, side);
             return;
         }
-        LOG("Warning: Unkwown widget name "
-            << widgetName << "!"
-            << "\n\tKnown names are: Workspaces, Time, Tray, Packages, Audio, NightLight, Hypridle, Network, Sensors, Disk, "
-               "VRAM, GPU, RAM, CPU, Battery, Power, Title");
+        LOG_ERROR("Unknown widget name in the config: "
+                  << widgetName << "!"
+                  << "\n\tKnown names are: Workspaces, Time, Tray, Packages, Audio, NightLight, Hypridle, Network, Sensors, Disk, "
+                     "VRAM, GPU, RAM, CPU, Battery, Power, Title");
     }
 
     void Create(Window& window, const std::string& monitorName)

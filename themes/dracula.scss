@@ -20,6 +20,11 @@ $yellow: #f1fa8c;
 
 
 $textsize: 16px;
+// All icon glyphs (buttons, toggles, audio, packages) share one size and one box width,
+// so that they line up and are evenly spaced regardless of the glyph
+$iconsize: 24px;
+$iconwidth: 30px;
+
 
 *{
     all: unset;
@@ -87,47 +92,51 @@ menu menuitem:selected {
 }
 
 .reboot-button {
-    font-size: 28px;
-
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 .sleep-button {
-    font-size: 25px;
-
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 .lock-button {
-    font-size: 25px;
-
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 .exit-button {
-    font-size: 22px;
-
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 
 .power-button {
-    font-size: 25px;
-
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $red;
 }
 
 // Night light (hyprsunset) and idle inhibit (hypridle) toggles
 .nightlight-on {
-    font-size: 22px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $orange;
 }
 .nightlight-off {
-    font-size: 22px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 .hypridle-enabled {
-    font-size: 22px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $darkblue;
 }
 .hypridle-disabled {
-    font-size: 22px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $pink;
 }
 
@@ -174,7 +183,8 @@ highlight {
 }
 
 .audio-icon {
-    font-size: 26px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $orange;
 }
 
@@ -196,7 +206,8 @@ highlight {
 }
 
 .mic-icon {
-    font-size: 22px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $purple;
     // margin-right: 0px;
 }
@@ -219,8 +230,8 @@ highlight {
 }
 
 .package-outofdate {
-    margin: -5px -5px -5px -5px;
-    font-size: 24px;
+    font-size: $iconsize;
+    min-width: $iconwidth;
     color: $red;
 }
 

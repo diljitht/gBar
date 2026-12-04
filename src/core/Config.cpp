@@ -181,7 +181,10 @@ bool ApplyProperty(std::vector<T>& propertyToSet, const std::string_view& value)
 
         // Append to property
         std::string_view elem = elems.substr(beginString, endString - beginString);
-        propertyToSet.push_back(std::string(elem));
+        // Trim trailing whitespace; "[]" (an empty list) yields no element
+        elem = elem.substr(0, elem.find_last_not_of(" \t") + 1);
+        if (!elem.empty())
+            propertyToSet.push_back(std::string(elem));
         beginString = ++endString;
     }
     return true;
