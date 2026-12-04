@@ -396,12 +396,6 @@ namespace Bar
             return TimerResult::Ok;
         }
 
-        TimerResult UpdateTime(Text& text)
-        {
-            text.SetText(System::GetTime());
-            return TimerResult::Ok;
-        }
-
         TimerResult UpdateTitle(Text& text)
         {
             std::string title = System::GetActiveWindowTitle();
@@ -1193,18 +1187,62 @@ namespace Bar
         parent.AddChild(std::move(eventBox));
     }
 
+    /// Splits a leading symbol (a non-ASCII glyph followed by a space, e.g. "󰥔 %I:%M %p") from a time format.
+    /// The symbol gets its own label, so that it can be as large as the other icons of the bar.
+    static void SplitFormatIcon(const std::string& format, std::string& icon, std::string& rest)
+    {
+        icon.clear();
+        rest = format;
+        if (format.empty() || static_cast<unsigned char>(format[0]) < 0x80)
+            return;
+        size_t glyphEnd = 1;
+        while (glyphEnd < format.size() && (static_cast<unsigned char>(format[glyphEnd]) & 0xC0) == 0x80)
+            glyphEnd++;
+        icon = format.substr(0, glyphEnd);
+        size_t textStart = format.find_first_not_of(' ', glyphEnd);
+        rest = textStart == std::string::npos ? "" : format.substr(textStart);
+    }
+
+    /// A clock label: [symbol] [formatted time]. The time is updated every second.
+    static std::unique_ptr<Widget> CreateClock(const std::string& format)
+    {
+        std::string icon, rest;
+        SplitFormatIcon(format, icon, rest);
+
+        auto box = Widget::Create<Box>();
+        box->SetSpacing({4, false});
+        box->SetOrientation(Utils::GetOrientation());
+        if (!icon.empty())
+        {
+            auto symbol = Widget::Create<Text>();
+            symbol->SetClass("time-icon");
+            symbol->SetAngle(Utils::GetAngle());
+            symbol->SetText(icon);
+            box->AddChild(std::move(symbol));
+        }
+        auto time = Widget::Create<Text>();
+        time->SetClass("time-text");
+        time->SetAngle(Utils::GetAngle());
+        time->SetText("Uninitialized");
+        time->AddTimer<Text>(
+            [rest](Text& text)
+            {
+                text.SetText(System::GetTime(rest));
+                return TimerResult::Ok;
+            },
+            1000, TimerDispatchBehaviour::ImmediateDispatch);
+        box->AddChild(std::move(time));
+        return box;
+    }
+
     /// Clock, optionally with the additional date label on hover
     void WidgetTime(Widget& parent, Side side)
     {
         if (!Config::Get().timeFullOnHover)
         {
-            auto time = Widget::Create<Text>();
+            auto time = CreateClock(Config::Get().dateTimeStyle);
             Utils::SetTransform(*time, {-1, side == Side::Center, SideToAlignment(side)});
-            time->SetAngle(Utils::GetAngle());
             time->SetClass("widget");
-            time->AddClass("time-text");
-            time->SetText("Uninitialized");
-            time->AddTimer<Text>(DynCtx::UpdateTime, 1000);
             parent.AddChild(std::move(time));
             return;
         }
@@ -1233,31 +1271,17 @@ namespace Bar
                     {
                         timeRevealer->SetRevealed(hovered);
                     });
-                auto timeFull = Widget::Create<Text>();
-                Utils::SetTransform(*timeFull, {-1, true, Alignment::Fill});
-                timeFull->SetAngle(Utils::GetAngle());
-                timeFull->SetClass("widget");
-                timeFull->AddClass("time-text");
-                timeFull->SetText("Uninitialized");
-                timeFull->AddTimer<Text>(
-                    [](Text& text)
-                    {
-                        text.SetText(System::GetTime(Config::Get().dateTimeStyleFull));
-                        return TimerResult::Ok;
-                    },
-                    1000);
-                revealer->AddChild(std::move(timeFull));
+                auto dateBox = CreateClock(Config::Get().dateTimeStyleFull);
+                Utils::SetTransform(*dateBox, {-1, true, Alignment::Fill});
+                dateBox->SetClass("widget");
+                revealer->AddChild(std::move(dateBox));
                 box->AddChild(std::move(revealer));
             }
             {
                 // The time stays fixed, regardless of whether the date is revealed or not.
-                auto time = Widget::Create<Text>();
+                auto time = CreateClock(Config::Get().dateTimeStyle);
                 Utils::SetTransform(*time, {-1, true, Alignment::Fill});
-                time->SetAngle(Utils::GetAngle());
                 time->SetClass("widget");
-                time->AddClass("time-text");
-                time->SetText("Uninitialized");
-                time->AddTimer<Text>(DynCtx::UpdateTime, 1000);
                 box->AddChild(std::move(time));
             }
             eventBox->AddChild(std::move(box));

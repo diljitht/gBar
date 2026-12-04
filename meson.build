@@ -1,6 +1,6 @@
 project('gBar',
     ['c', 'cpp'],
-    version: '0.0.1',
+    version: '1.0.0',
     license: 'MIT',
     meson_version: '>=0.53.0',
     default_options: ['cpp_std=c++17',

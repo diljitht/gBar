@@ -28,6 +28,8 @@ $timesize: 20px;
 // Hover text of the sensors (symbol + values)
 $sensortextsize: 19px;
 $iconwidth: 30px;
+// Power menu buttons sit closer together
+$powerwidth: 22px;
 
 
 *{
@@ -87,6 +89,11 @@ menu menuitem:selected {
     border-radius: 16px;
 }
 
+.time-icon {
+    font-size: $iconsize;
+    min-width: $iconwidth;
+}
+
 .time-text {
     font-size: $timesize;
 }
@@ -97,28 +104,28 @@ menu menuitem:selected {
 
 .reboot-button {
     font-size: $iconsize;
-    min-width: $iconwidth;
+    min-width: $powerwidth;
     color: $darkblue;
 }
 .sleep-button {
     font-size: $iconsize;
-    min-width: $iconwidth;
+    min-width: $powerwidth;
     color: $darkblue;
 }
 .lock-button {
     font-size: $iconsize;
-    min-width: $iconwidth;
+    min-width: $powerwidth;
     color: $darkblue;
 }
 .exit-button {
     font-size: $iconsize;
-    min-width: $iconwidth;
+    min-width: $powerwidth;
     color: $darkblue;
 }
 
 .power-button {
     font-size: $iconsize;
-    min-width: $iconwidth;
+    min-width: $powerwidth;
     color: $red;
 }
 

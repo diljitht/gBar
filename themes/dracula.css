@@ -50,6 +50,11 @@ menu menuitem:selected {
   border-radius: 16px;
 }
 
+.time-icon {
+  font-size: 24px;
+  min-width: 30px;
+}
+
 .time-text {
   font-size: 20px;
 }
@@ -60,31 +65,31 @@ menu menuitem:selected {
 
 .reboot-button {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 22px;
   color: #6272a4;
 }
 
 .sleep-button {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 22px;
   color: #6272a4;
 }
 
 .lock-button {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 22px;
   color: #6272a4;
 }
 
 .exit-button {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 22px;
   color: #6272a4;
 }
 
 .power-button {
   font-size: 24px;
-  min-width: 30px;
+  min-width: 22px;
   color: #ff5555;
 }
 

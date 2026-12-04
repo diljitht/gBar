@@ -3,7 +3,7 @@
 
 _pkgname=gBar
 pkgname=gbar-forked-git
-pkgver=r257.b1e2c2e
+pkgver=1.0.0.r7.e4c673b
 pkgrel=1
 # Architectures which are atleast confirmed to somewhat work.
 arch=('x86_64' 'aarch64')
@@ -39,7 +39,9 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "$_pkgname"
-    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    # <version in meson.build>.r<commit count>.<short hash>
+    _ver=$(sed -n "s/^ *version: '\\([0-9.]*\\)',.*/\\1/p" meson.build | head -n1)
+    printf "%s.r%s.%s" "$_ver" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {
