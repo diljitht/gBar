@@ -1,0 +1,36 @@
+# Used by scripts/check.sh. Needs compile_commands.json (created by meson in the build directory).
+# The checks that are disabled are either noise for this code base (GTK/GLib callbacks, C APIs) or
+# too invasive to apply to the legacy code; see docs/DEVELOPMENT.md.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-casting-through-void,
+  -bugprone-signed-bitwise,
+  -bugprone-throwing-static-initialization,
+  -bugprone-command-processor,
+  -bugprone-switch-missing-default-case,
+  -bugprone-branch-clone,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-nondeterministic-pointer-iteration-order,
+  -bugprone-macro-parentheses,
+  -cert-err58-cpp,
+  clang-analyzer-*,
+  -clang-analyzer-optin.*,
+  performance-*,
+  -performance-enum-size,
+  cert-err33-c,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  misc-*,
+  -misc-const-correctness,
+  -misc-use-internal-linkage,
+  -misc-non-private-member-variables-in-classes,
+  -misc-use-anonymous-namespace,
+  -misc-include-cleaner,
+  -misc-no-recursion,
+  -misc-header-include-cycle,
+  -misc-override-with-different-visibility
+HeaderFilterRegex: '.*/gBar/src/.*'

@@ -29,41 +29,51 @@ pipewire = dependency('libpipewire-0.3')
 spa = dependency('libspa-0.2')
 
 
+# Sources are grouped by layer; files include each other by name, so every folder is an include directory.
+#   src/core    Logging, configuration, file locations, CSS themes, remote control
+#   src/system  Hyprland, Wayland, PipeWire, hardware detection and everything that reads system state
+#   src/ui      GTK windows, widgets, the bar and its widgets, the system tray, plugins
+inc = include_directories('src/core', 'src/system', 'src/ui')
+
+# Public headers (installed to <prefix>/include/gBar, for plugins)
 headers = [
-  'src/Common.h',
-  'src/Log.h',
-  'src/System.h',
-  'src/PipeWire.h',
-  'src/Widget.h',
-  'src/Window.h',
-  'src/Wayland.h',
-  'src/Workspaces.h',
-  'src/Config.h',
-  'src/CSS.h',
-  'src/Paths.h',
-  'src/Detect.h',
-  'src/Control.h'
+  'src/core/Common.h',
+  'src/core/Log.h',
+  'src/core/Config.h',
+  'src/core/CSS.h',
+  'src/core/Paths.h',
+  'src/core/Control.h',
+  'src/system/System.h',
+  'src/system/Detect.h',
+  'src/system/PipeWire.h',
+  'src/system/Wayland.h',
+  'src/system/Workspaces.h',
+  'src/ui/Widget.h',
+  'src/ui/Window.h',
 ]
 
 sources = [
     wlr_foreign_toplevel_src,
     wlr_foreign_toplevel_header,
-   'src/Window.cpp',
-   'src/Widget.cpp',
-   'src/Wayland.cpp',
-   'src/System.cpp',
-   'src/Bar.cpp',
-   'src/Workspaces.cpp',
-   'src/AudioFlyin.cpp',
-   'src/Plugin.cpp',
-   'src/Config.cpp',
-   'src/Paths.cpp',
-   'src/Detect.cpp',
-   'src/Control.cpp',
-   'src/CSS.cpp',
-   'src/Log.cpp',
-   'src/SNI.cpp',
-   ]
+    # core
+    'src/core/Config.cpp',
+    'src/core/Control.cpp',
+    'src/core/CSS.cpp',
+    'src/core/Log.cpp',
+    'src/core/Paths.cpp',
+    # system
+    'src/system/Detect.cpp',
+    'src/system/System.cpp',
+    'src/system/Wayland.cpp',
+    'src/system/Workspaces.cpp',
+    # ui
+    'src/ui/AudioFlyin.cpp',
+    'src/ui/Bar.cpp',
+    'src/ui/Plugin.cpp',
+    'src/ui/SNI.cpp',
+    'src/ui/Widget.cpp',
+    'src/ui/Window.cpp',
+]
 
 dependencies = [gtk, gtk_layer_shell, pipewire, spa, wayland_client]
 
@@ -73,7 +83,7 @@ if get_option('WithLibSass')
 endif
 if get_option('WithAMD')
   add_global_arguments('-DWITH_AMD', language: 'cpp')
-  headers += 'src/AMDGPU.h'
+  headers += 'src/system/AMDGPU.h'
 endif
 if get_option('WithSNI')
   add_global_arguments('-DWITH_SNI', language: 'cpp')
@@ -114,6 +124,7 @@ add_global_arguments('-DGBAR_DATADIR="' + get_option('prefix') / get_option('dat
 
 libgBar = library('gBar',
   sources,
+  include_directories: inc,
   dependencies: dependencies,
   install: true)
 
@@ -123,6 +134,7 @@ pkg.generate(libgBar)
 executable(
   'gBar',
   ['src/gBar.cpp'],
+  include_directories: inc,
   dependencies: [gtk],
   link_with: libgBar,
   install_rpath: '$ORIGIN/',

@@ -1,3 +1,7 @@
+/**
+ * @file gBar.cpp
+ * @brief Entry point: command line parsing, widget locking, remote-control commands, and live reload when the config or theme changes.
+ */
 #include "Window.h"
 #include "Common.h"
 #include "System.h"
@@ -18,7 +22,6 @@
 #include <cstring>
 #include <fcntl.h>
 #include <filesystem>
-#include <pthread.h>
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -31,7 +34,7 @@ static constexpr const char* reloadLockFdEnv = "GBAR_RELOAD_LOCK_FD";
 
 struct ReloadContext
 {
-    char** argv;
+    char** argv = nullptr;
     guint debounceSource = 0;
     std::vector<GFileMonitor*> monitors;
     std::unordered_set<std::string> watchedPaths;
@@ -39,7 +42,7 @@ struct ReloadContext
 
 static gboolean ReloadProcess(void* data)
 {
-    ReloadContext& context = *(ReloadContext*)data;
+    ReloadContext& context = *static_cast<ReloadContext*>(data);
     context.debounceSource = 0;
     LOG("Config or style changed; reloading gBar.");
     std::cout.flush();
@@ -48,8 +51,8 @@ static gboolean ReloadProcess(void* data)
     if (lockFd >= 0)
     {
         descriptorFlags = fcntl(lockFd, F_GETFD);
-        if (descriptorFlags < 0 || fcntl(lockFd, F_SETFD, descriptorFlags & ~FD_CLOEXEC) != 0
-            || setenv(reloadLockFdEnv, std::to_string(lockFd).c_str(), 1) != 0)
+        if (descriptorFlags < 0 || fcntl(lockFd, F_SETFD, descriptorFlags & ~FD_CLOEXEC) != 0 ||
+            setenv(reloadLockFdEnv, std::to_string(lockFd).c_str(), 1) != 0)
         {
             LOG("Failed to preserve widget lock while reloading: " << std::strerror(errno));
             if (descriptorFlags >= 0)
@@ -78,12 +81,11 @@ static void OnWatchedFileChanged(GFileMonitor*, GFile*, GFile*, GFileMonitorEven
     case G_FILE_MONITOR_EVENT_MOVED:
     case G_FILE_MONITOR_EVENT_RENAMED:
     case G_FILE_MONITOR_EVENT_MOVED_IN:
-    case G_FILE_MONITOR_EVENT_MOVED_OUT:
-        break;
+    case G_FILE_MONITOR_EVENT_MOVED_OUT: break;
     default: return;
     }
 
-    ReloadContext& context = *(ReloadContext*)data;
+    ReloadContext& context = *static_cast<ReloadContext*>(data);
     if (context.debounceSource)
         g_source_remove(context.debounceSource);
     // Editors commonly write through a temporary file and rename it. Wait until
@@ -243,7 +245,7 @@ int main(int argc, char** argv)
         }
         else
         {
-            LOG("Warning: Unknown CLI option \"" << arg << "\"")
+            LOG("Warning: Unknown CLI option \"" << arg << "\"");
         }
     }
     if (widget == "")
@@ -311,12 +313,10 @@ int main(int argc, char** argv)
             errno = 0;
             long inheritedFd = std::strtol(inheritedValue, &end, 10);
             struct stat pathInfo = {};
-            if (errno == 0 && end != inheritedValue && *end == '\0' && inheritedFd >= 0 && inheritedFd <= INT_MAX
-                && fstat((int)inheritedFd, &info) == 0
-                && fstatat(dirFd, lockName, &pathInfo, AT_SYMLINK_NOFOLLOW) == 0
-                && S_ISREG(info.st_mode) && info.st_uid == geteuid() && info.st_nlink == 1
-                && info.st_dev == pathInfo.st_dev && info.st_ino == pathInfo.st_ino
-                && flock((int)inheritedFd, LOCK_EX | LOCK_NB) == 0)
+            if (errno == 0 && end != inheritedValue && *end == '\0' && inheritedFd >= 0 && inheritedFd <= INT_MAX &&
+                fstat((int)inheritedFd, &info) == 0 && fstatat(dirFd, lockName, &pathInfo, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(info.st_mode) &&
+                info.st_uid == geteuid() && info.st_nlink == 1 && info.st_dev == pathInfo.st_dev && info.st_ino == pathInfo.st_ino &&
+                flock((int)inheritedFd, LOCK_EX | LOCK_NB) == 0)
             {
                 lockFd = (int)inheritedFd;
                 int flags = fcntl(lockFd, F_GETFD);
@@ -358,19 +358,7 @@ int main(int argc, char** argv)
             LOG("Cannot acquire widget lock: " << std::strerror(lockError));
             return 1;
         }
-        // OpenProcess forks a wrapper that does not exec, so CLOEXEC is not enough.
-        int forkError = pthread_atfork(nullptr, nullptr, +[]()
-        {
-            if (lockFd >= 0)
-                close(lockFd);
-            lockFd = -1;
-        });
-        if (forkError != 0)
-        {
-            close(lockFd);
-            LOG("Cannot install widget lock fork handler: " << std::strerror(forkError));
-            return 1;
-        }
+        // The lock descriptor is O_CLOEXEC, so spawned programs (which always exec) don't inherit it.
     }
 
     System::Init(overrideConfigLocation);
@@ -389,9 +377,9 @@ int main(int argc, char** argv)
     ReloadContext reloadContext{argv, 0, {}, {}};
     // Also watch the locations that take priority over the loaded files, so that creating
     // e.g. ~/.config/gBar/config while running the packaged default takes effect immediately.
-    for (auto& path : Paths::ConfigCandidates(overrideConfigLocation))
+    for (const auto& path : Paths::ConfigCandidates(overrideConfigLocation))
         WatchFile(reloadContext, path);
-    for (auto& path : Paths::ThemeCandidates(Config::Get().theme, overrideConfigLocation, !Config::Get().forceCSS))
+    for (const auto& path : Paths::ThemeCandidates(Config::Get().theme, overrideConfigLocation, !Config::Get().forceCSS))
         WatchFile(reloadContext, path);
     WatchFile(reloadContext, CSS::GetLoadedPath());
     window.OnWidget = [&]()
@@ -415,25 +403,28 @@ int main(int argc, char** argv)
     }
     // Only the flag is touched in signal context; GTK and cleanup run here.
     std::pair<Window*, bool> shutdownData{&window, false};
-    guint shutdownSource = g_timeout_add(50, [](gpointer data) -> gboolean
-    {
-        auto& state = *static_cast<std::pair<Window*, bool>*>(data);
-        if (shutdownSignal && !state.second)
+    guint shutdownSource = g_timeout_add(
+        50,
+        [](gpointer data) -> gboolean
         {
-            state.second = true;
-            state.first->Close();
-        }
-        return G_SOURCE_CONTINUE;
-    }, &shutdownData);
+            auto& state = *static_cast<std::pair<Window*, bool>*>(data);
+            if (shutdownSignal && !state.second)
+            {
+                state.second = true;
+                state.first->Close();
+            }
+            return G_SOURCE_CONTINUE;
+        },
+        &shutdownData);
     window.Run();
 
     g_source_remove(shutdownSource);
     if (reloadContext.debounceSource)
         g_source_remove(reloadContext.debounceSource);
-    for (GFileMonitor* monitor : reloadContext.monitors)
+    for (GFileMonitor* fileMonitor : reloadContext.monitors)
     {
-        g_file_monitor_cancel(monitor);
-        g_object_unref(monitor);
+        g_file_monitor_cancel(fileMonitor);
+        g_object_unref(fileMonitor);
     }
     Control::Stop();
     System::FreeResources();

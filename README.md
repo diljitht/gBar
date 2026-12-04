@@ -4,6 +4,13 @@ A fork of [scorpion-26/gBar](https://github.com/scorpion-26/gBar). Thanks to sco
 
 This README documents only changes from the original. For shared features, general build and usage instructions, configuration, styling, plugins, and troubleshooting, see the [original README](https://github.com/scorpion-26/gBar#readme). Apply the fork-specific dependency and path changes below when following those instructions.
 
+## Documentation
+
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): source layout, start-up, configuration and themes, Hyprland integration, safety rules
+* [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, code style, static analysis (`scripts/check.sh`), adding options and widgets, plugins
+* [data/config](data/config): every config option with its default and possible values (installed to `/usr/share/gBar/config`)
+* [themes/](themes/): the bundled theme (installed to `/usr/share/gBar/themes`)
+
 ## Changes from upstream
 
 Compared with upstream [`03bedc7`](https://github.com/scorpion-26/gBar/commit/03bedc7471add061fb15e0ca1c9d2f729b8c5d7b), checked on September 6, 2026. The implementation described here is this fork at [`e5d5af6`](https://github.com/diljitht/gBar/commit/e5d5af6).
@@ -71,6 +78,7 @@ Scratchpad buttons display their actual Hyprland names. The `ws-special-active` 
 - An Arch [PKGBUILD](PKGBUILD) targeting this fork is included; install with `makepkg -si`. It pulls in the Hyprland tools and WirePlumber, and installs the default config and the Dracula theme to `/usr/share/gBar`. A manual `meson install` installs the same files below `<prefix>/share/gBar`, which gBar also searches.
 - The upstream Nix flake, Home Manager module, and Nix CI integration are removed; no replacement Nix setup is shipped.
 - The plugin example moves from `example/` to [examples/](examples/), and the package-update helper moves from `data/update.sh` to [scripts/update.sh](scripts/update.sh).
+- The sources are grouped into `src/core`, `src/system` and `src/ui` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). The log file moved from `/tmp/gBar-<pid>.log` to `$XDG_RUNTIME_DIR/gBar-<pid>.log`.
 
 ### Fork-specific caveats
 
