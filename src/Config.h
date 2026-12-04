@@ -10,16 +10,22 @@ class Config
 public:
     std::vector<std::string> widgetsLeft = {"Workspaces"};
     std::vector<std::string> widgetsCenter = {"Time"};
-    std::vector<std::string> widgetsRight = {"Tray", "Packages", "Audio", "Bluetooth", "Network", "Disk",
-                                             "VRAM", "GPU",      "RAM",   "CPU",       "Battery", "Power"};
+    std::vector<std::string> widgetsRight = {"Tray", "Packages", "Audio", "Network", "Disk",
+                                             "VRAM", "GPU",      "RAM",   "CPU",     "Battery", "Power"};
 
     std::string cpuThermalZone = ""; // idk, no standard way of doing this.
     std::string amdGpuThermalZone = "/device/hwmon/hwmon1/temp1_input";
     std::string networkAdapter = "eno1"; // Is this standard?
     std::string drmAmdCard = "card0";    // The card to poll in AMDGPU.
+    std::string theme = "dracula";       // Theme name, looked up in <data dirs>/gBar/themes/<theme>.(s)css
     std::string suspendCommand = "systemctl suspend";
-    std::string lockCommand = "";   // idk, no standard way of doing this.
-    std::string exitCommand = "";   // idk, no standard way of doing this.
+    std::string lockCommand = "pidof hyprlock || hyprlock";
+    // Logout/restart/shutdown go through hyprshutdown, which gracefully closes all clients first.
+    std::string exitCommand = "hyprshutdown -t \"Logging out...\"";
+    std::string rebootCommand = "hyprshutdown -t \"Restarting...\" --post-cmd \"systemctl reboot\"";
+    std::string shutdownCommand = "hyprshutdown -t \"Shutting down...\" --post-cmd \"systemctl poweroff\"";
+    std::string hyprsunsetCommand = "hyprsunset"; // Started if the night light is enabled and no hyprsunset is running
+    std::string hypridleCommand = "hypridle";     // Started when the hypridle widget re-enables idle handling
     std::string batteryFolder = ""; // this can be BAT0, BAT1, etc. Usually in /sys/class/power_supply
     std::map<uint32_t, std::string> workspaceSymbols;
     std::string defaultWorkspaceSymbol = "";
@@ -34,22 +40,17 @@ public:
     std::string sleepIcon = "󰏤";
     std::string lockIcon = "";
     std::string exitIcon = "󰗼";
-    std::string btOffIcon = "󰂲";
-    std::string btOnIcon = "󰂯";
-    std::string btConnectedIcon = "󰂱";
-    std::string devKeyboardIcon = "󰌌 ";
-    std::string devMouseIcon = "󰍽 ";
-    std::string devHeadsetIcon = "󰋋 ";
-    std::string devControllerIcon = "󰖺 ";
-    std::string devUnknownIcon = " ";
     std::string speakerMutedIcon = "󰝟";
     std::string speakerHighIcon = "󰕾";
     std::string micMutedIcon = "󰍭";
     std::string micHighIcon = "󰍬";
     std::string packageOutOfDateIcon = "󰏔 ";
+    std::string nightLightOnIcon = "󰖔";
+    std::string nightLightOffIcon = "󰖨";
+    std::string hypridleEnabledIcon = "󰒲";
+    std::string hypridleDisabledIcon = "󰅶";
     // WS is handled by workspaceSymbols
     // TODO: Deprecate workspaceSymbols in favor of e.g. workspaceIcon-x
-    // TODO: BluetoothDevices Refresh and close icons
 
     // Script that returns how many packages are out-of-date. The script should only print a number!
     // See scripts/update.sh for a human-readable version
@@ -67,10 +68,10 @@ public:
     bool workspaceScrollOnMonitor = true; // Scroll through workspaces on monitor instead of all
     bool workspaceScrollInvert = false;   // Up = +1, instead of Up = -1
     bool workspaceHideUnused = false;     // Only display necessary workspaces (i.e. trailing empty workspaces)
-    bool useHyprlandIPC = true;           // Use Hyprland IPC instead of ext_workspaces protocol (Less buggy, but also less performant)
     bool enableSNI = true;                // Enable tray icon
     bool sensorTooltips = false;          // Use tooltips instead of sliders for the sensors
     bool iconsAlwaysUp = false;           // Force icons to always point upwards in sidebar mode
+    bool autoHide = false;                // Hide the bar until the pointer touches the screen edge
 
     // Controls for color progression of the network widget
     uint32_t minUploadBytes = 0;                  // Bottom limit of the network widgets upload. Everything below it is considered "under"
@@ -86,6 +87,9 @@ public:
     uint32_t sensorSize = 24;              // The size of the circular sensors
     uint32_t networkIconSize = 24;         // The size of the two network arrows
     uint32_t batteryWarnThreshold = 20;    // Threshold for color change when on battery
+    uint32_t autoHideDelay = 500;          // Milliseconds until the bar hides again after the pointer left it
+    uint32_t autoHideTriggerSize = 2;      // Thickness in pixels of the screen-edge strip that reveals the bar
+    uint32_t nightLightTemperature = 4000; // Color temperature in Kelvin when the night light is on
 
     char location = 'T'; // The Location of the bar. Can be L,R,T,B
 
@@ -99,12 +103,14 @@ public:
     double audioMinVolume = 0.f;   // Map the minimum volume to this value
     double audioMaxVolume = 100.f; // Map the maximum volume to this value
 
+    // Searches the standard locations (see Paths.h) and loads the first config file found.
+    // Falls back to the built-in defaults if there is none.
     static void Load(const std::string& overrideConfigLocation);
     static const Config& Get();
     static const std::string& GetLoadedPath();
 };
 
-// Configs, that rely on specific files to be available(e.g. BlueZ running)
+// Configs, that rely on specific files or services to be available
 class RuntimeConfig
 {
 public:
@@ -114,17 +120,8 @@ public:
     bool hasAMD = false;
 #endif
 
-#ifdef WITH_WORKSPACES
-    bool hasWorkspaces = true;
-#else
-    bool hasWorkspaces = false;
-#endif
+    bool hasWorkspaces = true; // Cleared at runtime when not running under Hyprland
 
-#ifdef WITH_BLUEZ
-    bool hasBlueZ = true;
-#else
-    bool hasBlueZ = false;
-#endif
 
 #ifdef WITH_SNI
     bool hasSNI = true;

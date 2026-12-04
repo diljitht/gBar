@@ -1,5 +1,7 @@
 #include "CSS.h"
 #include "Common.h"
+#include "Paths.h"
+#include "Config.h"
 
 #include <string>
 #include <array>
@@ -69,78 +71,52 @@ namespace CSS
         return true;
     }
 
+    static bool LoadThemeFile(const std::string& path)
+    {
+#ifdef WITH_LIBSASS
+        if (path.size() > 5 && path.compare(path.size() - 5, 5, ".scss") == 0)
+        {
+            if (CompileAndLoadSCSS(path))
+                return true;
+            LOG("Warning: Failed loading SCSS theme " << path);
+            return false;
+        }
+#endif
+        return LoadCSS(path);
+    }
+
     void Load(const std::string& overrideConfigLocation)
     {
         sProvider = gtk_css_provider_new();
 
-        std::vector<std::string> locations;
-        const char* home = std::getenv("HOME");
-
-        if (overrideConfigLocation != "")
-        {
-            locations.push_back(overrideConfigLocation);
-        }
-
-        const char* configHome = std::getenv("XDG_CONFIG_HOME");
-        if (configHome && strlen(configHome) != 0)
-        {
-            locations.push_back(std::string(configHome) + "/gBar");
-        }
-        else if (home)
-        {
-            locations.push_back(std::string(home) + "/.config/gBar");
-        }
-
-        const char* dataHome = std::getenv("XDG_DATA_HOME");
-        if (dataHome && strlen(dataHome) != 0)
-        {
-            locations.push_back(std::string(dataHome) + "/gBar");
-        }
-        else if (home)
-        {
-            locations.push_back(std::string(home) + "/.local/share/gBar");
-        }
-
-        const char* dataDirs = std::getenv("XDG_DATA_DIRS");
-        if (dataDirs && strlen(dataDirs) != 0)
-        {
-            std::stringstream ss(dataDirs);
-            std::string dir;
-            while (std::getline(ss, dir, ':'))
-                locations.push_back(dir + "/gBar");
-        }
-        else
-        {
-            locations.push_back("/usr/local/share/gBar");
-            locations.push_back("/usr/share/gBar");
-        }
-
-        for (auto& dir : locations)
-        {
+        bool useSCSS =
 #ifdef WITH_LIBSASS
-            if (!Config::Get().forceCSS)
-            {
-                if (CompileAndLoadSCSS(dir + "/style.scss"))
-                {
-                    loadedPath = dir + "/style.scss";
-                    LOG("SCSS found and loaded successfully!");
-                    return;
-                }
-                else
-                {
-                    LOG("Warning: Failed loading SCSS, falling back to CSS!");
-                }
-            }
+            !Config::Get().forceCSS;
+#else
+            false;
 #endif
 
-            if (LoadCSS(dir + "/style.css"))
+        // Try the configured theme first, then the bundled default theme.
+        std::vector<std::string> themes = {Config::Get().theme};
+        if (Config::Get().theme != "dracula")
+            themes.push_back("dracula");
+
+        for (auto& theme : themes)
+        {
+            for (auto& path : Paths::ThemeCandidates(theme, overrideConfigLocation, useSCSS))
             {
-                loadedPath = dir + "/style.css";
-                LOG("CSS found and loaded successfully!");
-                return;
+                if (!std::ifstream(path).is_open())
+                    continue;
+                if (LoadThemeFile(path))
+                {
+                    loadedPath = path;
+                    LOG("Theme \"" << theme << "\" loaded from " << path);
+                    return;
+                }
             }
+            LOG("Warning: Theme \"" << theme << "\" not found or invalid.");
         }
-        ASSERT(false, "No CSS file found!");
+        ASSERT(false, "No usable theme found! Expected a theme at ~/.local/share/gBar/themes/<name>.(s)css or /usr/share/gBar/themes/<name>.(s)css");
     }
 
     GtkCssProvider* GetProvider()

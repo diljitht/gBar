@@ -2,8 +2,6 @@
 #include "Common.h"
 
 struct wl_output;
-struct zext_workspace_group_handle_v1;
-struct zext_workspace_handle_v1;
 namespace Wayland
 {
     struct Monitor
@@ -14,21 +12,8 @@ namespace Wayland
         int32_t height;
         int32_t scale; // TODO: Handle fractional scaling
         uint32_t rotation;
-        zext_workspace_group_handle_v1* workspaceGroup;
         // The Gdk monitor index. This is only a hacky approximation, since there is no way to get the wl_output from a GdkMonitor
         uint32_t ID;
-    };
-
-    struct Workspace
-    {
-        zext_workspace_group_handle_v1* parent;
-        uint32_t id;
-        bool active;
-    };
-    struct WorkspaceGroup
-    {
-        std::vector<zext_workspace_handle_v1*> workspaces;
-        zext_workspace_handle_v1* lastActiveWorkspace;
     };
 
     struct Window
@@ -41,8 +26,6 @@ namespace Wayland
     void PollEvents();
 
     const std::unordered_map<wl_output*, Monitor>& GetMonitors();
-    const std::unordered_map<zext_workspace_group_handle_v1*, WorkspaceGroup>& GetWorkspaceGroups();
-    const std::unordered_map<zext_workspace_handle_v1*, Workspace>& GetWorkspaces();
 
     // Returns the connector name of the monitor
     std::string GtkMonitorIDToName(int32_t monitorID);

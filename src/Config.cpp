@@ -1,5 +1,6 @@
 #include "Config.h"
 #include "Common.h"
+#include "Paths.h"
 
 #include <fstream>
 #include <charconv>
@@ -248,24 +249,17 @@ void AddConfigVar(const std::string& propertyName, MapLike& propertyToSet, std::
 
 void Config::Load(const std::string& overrideConfigLocation)
 {
-    const char* xdgConfigHome = getenv("XDG_CONFIG_HOME");
-    if (overrideConfigLocation != "")
+    loadedConfigPath = Paths::FirstReadable(Paths::ConfigCandidates(overrideConfigLocation));
+    if (loadedConfigPath.empty())
     {
-        loadedConfigPath = overrideConfigLocation + "/config";
+        LOG("No config file found, using built-in defaults.");
+        return;
     }
-    else if (xdgConfigHome)
-    {
-        loadedConfigPath = std::string(xdgConfigHome) + "/gBar/config";
-    }
-    else
-    {
-        const char* home = getenv("HOME");
-        loadedConfigPath = home ? std::string(home) + "/.config/gBar/config" : "";
-    }
+    LOG("Info: Loading config " << loadedConfigPath);
     std::ifstream file(loadedConfigPath);
     if (!file.is_open())
     {
-        LOG("Failed opening config!");
+        LOG("Failed opening config " << loadedConfigPath);
         return;
     }
     std::string line;
@@ -294,6 +288,11 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("AmdGPUThermalZone", config.amdGpuThermalZone, lineView, foundProperty);
         AddConfigVar("NetworkAdapter", config.networkAdapter, lineView, foundProperty);
         AddConfigVar("DrmAmdCard", config.drmAmdCard, lineView, foundProperty);
+        AddConfigVar("Theme", config.theme, lineView, foundProperty);
+        AddConfigVar("RebootCommand", config.rebootCommand, lineView, foundProperty);
+        AddConfigVar("ShutdownCommand", config.shutdownCommand, lineView, foundProperty);
+        AddConfigVar("HyprsunsetCommand", config.hyprsunsetCommand, lineView, foundProperty);
+        AddConfigVar("HypridleCommand", config.hypridleCommand, lineView, foundProperty);
         AddConfigVar("SuspendCommand", config.suspendCommand, lineView, foundProperty);
         AddConfigVar("LockCommand", config.lockCommand, lineView, foundProperty);
         AddConfigVar("ExitCommand", config.exitCommand, lineView, foundProperty);
@@ -310,19 +309,15 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("SleepIcon", config.sleepIcon, lineView, foundProperty);
         AddConfigVar("LockIcon", config.lockIcon, lineView, foundProperty);
         AddConfigVar("ExitIcon", config.exitIcon, lineView, foundProperty);
-        AddConfigVar("BTOffIcon", config.btOffIcon, lineView, foundProperty);
-        AddConfigVar("BTOnIcon", config.btOnIcon, lineView, foundProperty);
-        AddConfigVar("BTConnectedIcon", config.btConnectedIcon, lineView, foundProperty);
-        AddConfigVar("DevKeyboardIcon", config.devKeyboardIcon, lineView, foundProperty);
-        AddConfigVar("DevMouseIcon", config.devMouseIcon, lineView, foundProperty);
-        AddConfigVar("DevHeadsetIcon", config.devHeadsetIcon, lineView, foundProperty);
-        AddConfigVar("DevControllerIcon", config.devControllerIcon, lineView, foundProperty);
-        AddConfigVar("DevUnknownIcon", config.devUnknownIcon, lineView, foundProperty);
         AddConfigVar("SpeakerMutedIcon", config.speakerMutedIcon, lineView, foundProperty);
         AddConfigVar("SpeakerHighIcon", config.speakerHighIcon, lineView, foundProperty);
         AddConfigVar("MicMutedIcon", config.micMutedIcon, lineView, foundProperty);
         AddConfigVar("MicHighIcon", config.micHighIcon, lineView, foundProperty);
         AddConfigVar("PackageOutOfDateIcon", config.packageOutOfDateIcon, lineView, foundProperty);
+        AddConfigVar("NightLightOnIcon", config.nightLightOnIcon, lineView, foundProperty);
+        AddConfigVar("NightLightOffIcon", config.nightLightOffIcon, lineView, foundProperty);
+        AddConfigVar("HypridleEnabledIcon", config.hypridleEnabledIcon, lineView, foundProperty);
+        AddConfigVar("HypridleDisabledIcon", config.hypridleDisabledIcon, lineView, foundProperty);
 
         AddConfigVar("ForceCSS", config.forceCSS, lineView, foundProperty);
         AddConfigVar("CenterWidgets", config.centerWidgets, lineView, foundProperty);
@@ -335,10 +330,16 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("WorkspaceScrollOnMonitor", config.workspaceScrollOnMonitor, lineView, foundProperty);
         AddConfigVar("WorkspaceScrollInvert", config.workspaceScrollInvert, lineView, foundProperty);
         AddConfigVar("WorkspaceHideUnused", config.workspaceHideUnused, lineView, foundProperty);
-        AddConfigVar("UseHyprlandIPC", config.useHyprlandIPC, lineView, foundProperty);
+        // Removed: Hyprland IPC is the only workspace backend. Accepted for old configs.
+        bool ignoredIPC = true;
+        bool hasFoundIPC = foundProperty;
+        AddConfigVar("UseHyprlandIPC", ignoredIPC, lineView, foundProperty);
+        if (foundProperty && !hasFoundIPC)
+            LOG("Note: \"UseHyprlandIPC\" is obsolete and ignored; gBar always uses Hyprland IPC.");
         AddConfigVar("EnableSNI", config.enableSNI, lineView, foundProperty);
         AddConfigVar("SensorTooltips", config.sensorTooltips, lineView, foundProperty);
         AddConfigVar("IconsAlwaysUp", config.iconsAlwaysUp, lineView, foundProperty);
+        AddConfigVar("AutoHide", config.autoHide, lineView, foundProperty);
 
         AddConfigVar("MinUploadBytes", config.minUploadBytes, lineView, foundProperty);
         AddConfigVar("MaxUploadBytes", config.maxUploadBytes, lineView, foundProperty);
@@ -353,6 +354,9 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("SensorSize", config.sensorSize, lineView, foundProperty);
         AddConfigVar("NetworkIconSize", config.networkIconSize, lineView, foundProperty);
         AddConfigVar("BatteryWarnThreshold", config.batteryWarnThreshold, lineView, foundProperty);
+        AddConfigVar("AutoHideDelay", config.autoHideDelay, lineView, foundProperty);
+        AddConfigVar("AutoHideTriggerSize", config.autoHideTriggerSize, lineView, foundProperty);
+        AddConfigVar("NightLightTemperature", config.nightLightTemperature, lineView, foundProperty);
 
         AddConfigVar("AudioMinVolume", config.audioMinVolume, lineView, foundProperty);
         AddConfigVar("AudioMaxVolume", config.audioMaxVolume, lineView, foundProperty);

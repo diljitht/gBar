@@ -203,60 +203,6 @@ namespace Bar
             return TimerResult::Ok;
         }
 
-#ifdef WITH_BLUEZ
-        static Button* btIconText;
-        static Text* btDevText;
-        static TimerResult UpdateBluetooth(Box&)
-        {
-            System::BluetoothInfo info = System::GetBluetoothInfo();
-            if (info.defaultController.empty())
-            {
-                btIconText->SetClass("bt-label-off");
-                btIconText->SetText(Config::Get().btOffIcon);
-                btDevText->SetText("");
-            }
-            else if (info.devices.empty())
-            {
-                btIconText->SetClass("bt-label-on");
-                btIconText->SetText(Config::Get().btOnIcon);
-                btDevText->SetText("");
-            }
-            else
-            {
-                btIconText->SetClass("bt-label-connected");
-                btIconText->SetText(Config::Get().btConnectedIcon);
-                std::string btDev;
-                std::string tooltip;
-                for (auto& dev : info.devices)
-                {
-                    if (!dev.connected)
-                        continue;
-                    std::string ico = System::BTTypeToIcon(dev);
-                    tooltip += dev.name + " & ";
-                    btDev += ico;
-
-                    if (RotatedIcons())
-                    {
-                        btDev += "\n";
-                    }
-                }
-                // Delete last delim
-                if (tooltip.size())
-                    tooltip.erase(tooltip.end() - 3, tooltip.end());
-                if (btDev.size() && btDev.back() == '\n')
-                    btDev.erase(btDev.end() - 1);
-
-                btDevText->SetTooltip(tooltip);
-                btDevText->SetText(std::move(btDev));
-            }
-            return TimerResult::Ok;
-        }
-
-        void OnBTClick(Button&)
-        {
-            System::OpenBTWidget();
-        }
-#endif
 
         static TimerResult UpdatePackages(Text& text)
         {
@@ -444,7 +390,6 @@ namespace Bar
             return TimerResult::Ok;
         }
 
-#ifdef WITH_WORKSPACES
         static std::vector<Button*> workspaces;
         static std::vector<Button*> specialWorkspaces;
         TimerResult UpdateWorkspaces(Box& box)
@@ -528,7 +473,6 @@ namespace Bar
             default: break;
             }
         }
-#endif
     }
 
     void WidgetSensor(Widget& parent, TimerCallback<Sensor>&& callback, const std::string& sensorName, Text*& textPtr, Side side)
@@ -784,68 +728,83 @@ namespace Bar
         parent.AddChild(std::move(text));
     }
 
-#ifdef WITH_BLUEZ
-    void WidgetBluetooth(Widget& parent, Side side)
+
+    // Shared layout of the two toggle widgets (night light, hypridle)
+    template<typename UpdateFn>
+    static void WidgetToggle(Widget& parent, Side side, const char* name, UpdateFn&& update, Callback<Button>&& onClick, uint32_t pollMS)
     {
         auto box = Widget::Create<Box>();
         box->SetSpacing({0, false});
         box->AddClass("widget");
-        box->AddClass("bluetooth");
+        box->AddClass(name);
         box->SetOrientation(Utils::GetOrientation());
         Utils::SetTransform(*box, {-1, false, SideToAlignment(side)});
         {
-            auto devText = Widget::Create<Text>();
-            devText->SetAngle(Utils::GetAngle());
-            DynCtx::btDevText = devText.get();
-            devText->SetClass("bt-num");
-            if (side == Side::Left && !RotatedIcons())
-            {
-                Utils::SetTransform(*devText, {-1, true, Alignment::Fill, 6, 0});
-            }
-            else if (RotatedIcons())
-            {
-                Utils::SetTransform(*devText, {}, 6, 0);
-            }
-
-            auto iconText = Widget::Create<Button>();
-            iconText->OnClick(DynCtx::OnBTClick);
-            iconText->SetAngle(Utils::GetAngle());
-            DynCtx::btIconText = iconText.get();
-
-            if (!RotatedIcons())
-            {
-                // Only add end margin when icon is rotated with the bar.
-                Utils::SetTransform(*iconText, {-1, true, Alignment::Fill, 0, 6});
-            }
+            auto button = Widget::Create<Button>();
+            button->SetAngle(Utils::GetAngle());
+            if (RotatedIcons())
+                Utils::SetTransform(*button, Transform{}, 0, 2);
             else
-            {
-                // Align it more properly
-                Utils::SetTransform(*iconText, {}, 0, 6);
-            }
-
-            switch (side)
-            {
-            case Side::Right:
-            case Side::Center:
-            {
-                box->AddChild(std::move(devText));
-                box->AddChild(std::move(iconText));
-                break;
-            }
-            case Side::Left:
-            {
-                // Invert
-                box->AddChild(std::move(iconText));
-                box->AddChild(std::move(devText));
-                break;
-            }
-            }
+                Utils::SetTransform(*button, {-1, true, Alignment::Fill, 0, 0});
+            button->OnClick(std::move(onClick));
+            button->AddTimer<Button>(
+                [update](Button& button)
+                {
+                    update(button);
+                    return TimerResult::Ok;
+                },
+                pollMS);
+            box->AddChild(std::move(button));
         }
-        box->AddTimer<Box>(DynCtx::UpdateBluetooth, DynCtx::updateTime);
-
         parent.AddChild(std::move(box));
     }
-#endif
+
+    static void ShowNightLight(Button& button, bool enabled)
+    {
+        button.SetClass(enabled ? "nightlight-on" : "nightlight-off");
+        button.SetText(enabled ? Config::Get().nightLightOnIcon : Config::Get().nightLightOffIcon);
+        button.SetTooltip(enabled ? "Night light on (" + std::to_string(Config::Get().nightLightTemperature) + "K), click to disable"
+                                  : "Night light off, click to enable");
+    }
+
+    void WidgetNightLight(Widget& parent, Side side)
+    {
+        WidgetToggle(
+            parent, side, "nightlight",
+            [](Button& button)
+            {
+                // The state is queried asynchronously; this shows the last known state.
+                System::RefreshNightLight();
+                ShowNightLight(button, System::IsNightLightEnabled());
+            },
+            [](Button& button)
+            {
+                System::SetNightLight(!System::IsNightLightEnabled());
+                ShowNightLight(button, System::IsNightLightEnabled());
+            },
+            3000);
+    }
+
+    static void ShowHypridle(Button& button, bool enabled)
+    {
+        button.SetClass(enabled ? "hypridle-enabled" : "hypridle-disabled");
+        button.SetText(enabled ? Config::Get().hypridleEnabledIcon : Config::Get().hypridleDisabledIcon);
+        button.SetTooltip(enabled ? "Screen idle handling (hypridle) active, click to disable temporarily"
+                                  : "Screen idle handling (hypridle) disabled, click to enable");
+    }
+
+    void WidgetHypridle(Widget& parent, Side side)
+    {
+        WidgetToggle(
+            parent, side, "hypridle", [](Button& button) { ShowHypridle(button, System::IsHypridleEnabled()); },
+            [](Button& button)
+            {
+                bool enable = !System::IsHypridleEnabled();
+                System::SetHypridle(enable);
+                ShowHypridle(button, enable);
+            },
+            2000);
+    }
 
     void WidgetNetwork(Widget& parent, Side side)
     {
@@ -1141,7 +1100,6 @@ namespace Bar
         parent.AddChild(std::move(eventBox));
     }
 
-#ifdef WITH_WORKSPACES
     void WidgetWorkspaces(Widget& parent, Side side)
     {
         auto eventBox = Widget::Create<EventBox>();
@@ -1190,7 +1148,6 @@ namespace Bar
         }
         parent.AddChild(std::move(eventBox));
     }
-#endif
 
     void WidgetTime(Widget& parent, Side side)
     {
@@ -1279,12 +1236,10 @@ namespace Bar
     {
         if (widgetName == "Workspaces")
         {
-#ifdef WITH_WORKSPACES
             if (RuntimeConfig::Get().hasWorkspaces)
             {
                 WidgetWorkspaces(parent, side);
             }
-#endif
             return;
         }
         if (widgetName == "Time")
@@ -1316,10 +1271,17 @@ namespace Bar
         }
         if (widgetName == "Bluetooth")
         {
-#ifdef WITH_BLUEZ
-            if (RuntimeConfig::Get().hasBlueZ)
-                WidgetBluetooth(parent, side);
-#endif
+            LOG("Warning: The Bluetooth widget has been removed; remove it from your widget lists.");
+            return;
+        }
+        if (widgetName == "NightLight")
+        {
+            WidgetNightLight(parent, side);
+            return;
+        }
+        if (widgetName == "Hypridle")
+        {
+            WidgetHypridle(parent, side);
             return;
         }
         if (widgetName == "Network")
@@ -1378,16 +1340,14 @@ namespace Bar
             return;
         }
         LOG("Warning: Unkwown widget name " << widgetName << "!"
-                                            << "\n\tKnown names are: Workspaces, Time, Tray, Packages, Audio, Bluetooth, Network, Sensors, Disk, "
+                                            << "\n\tKnown names are: Workspaces, Time, Tray, Packages, Audio, NightLight, Hypridle, Network, Sensors, Disk, "
                                                "VRAM, GPU, RAM, CPU, Battery, Power, Title");
     }
 
     void Create(Window& window, const std::string& monitorName)
     {
-#ifdef WITH_WORKSPACES
         DynCtx::workspaces.clear();
         DynCtx::specialWorkspaces.clear();
-#endif
         ASSERT(!window.GetName().empty(), "Error: The bar requires a specified monitor. Use 'gBar bar <monitor>' instead!");
         monitor = monitorName;
 
@@ -1465,6 +1425,9 @@ namespace Bar
         default: LOG("Invalid location char \"" << Config::Get().location << "\"!"); anchor = Anchor::Top | Anchor::Left | Anchor::Right;
         }
         window.SetAnchor(anchor);
+        // An auto-hiding bar floats above the windows instead of reserving space for itself.
+        window.SetAutoHide(Config::Get().autoHide, Config::Get().autoHideDelay, Config::Get().autoHideTriggerSize);
+        window.SetExclusive(!Config::Get().autoHide);
         window.SetMainWidget(std::move(mainWidget));
     }
 }

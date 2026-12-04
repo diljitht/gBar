@@ -1,9 +1,3 @@
-# Hyprland IPC
-option('WithHyprland', type: 'boolean', value : true)
-
-# Workspaces general, enables Wayland protocol
-option('WithWorkspaces', type: 'boolean', value : true)
-
 # Support for loading SCSS directly
 option('WithLibSass', type: 'boolean', value : true)
 
@@ -11,4 +5,3 @@ option('WithLibSass', type: 'boolean', value : true)
 option('WithSNI', type: 'boolean', value : true)
 
 option('WithAMD', type: 'boolean', value : true)
-option('WithBlueZ', type: 'boolean', value : true)

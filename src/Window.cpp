@@ -11,6 +11,7 @@ Window::Window(const std::string& monitor) : m_MonitorName(monitor) {}
 
 Window::~Window()
 {
+    CancelCollapse();
     if (m_App)
     {
         g_object_unref(m_App);
@@ -172,12 +173,177 @@ void Window::Create()
     // Create widgets
     Widget::CreateAndAddWidget(m_MainWidget.get(), (GtkWidget*)m_Window);
 
+    if (m_AutoHide)
+        SetupAutoHide();
+
+    if (m_UserHidden && !m_AutoHide)
+    {
+        // Stay unmapped until the user shows the window (SetVisible shows all children).
+        return;
+    }
+
     gtk_widget_show_all((GtkWidget*)m_Window);
+    if (m_AutoHide)
+    {
+        // show_all showed both the content and the trigger; settle on one of them
+        m_Expanded = !m_Pinned;
+        SetExpanded(m_Pinned);
+    }
+}
+
+void Window::SetAutoHide(bool enabled, uint32_t delayMS, uint32_t triggerSize)
+{
+    m_AutoHide = enabled;
+    m_AutoHideDelay = delayMS;
+    m_AutoHideTriggerSize = triggerSize < 1 ? 1 : triggerSize;
+}
+
+void Window::SetupAutoHide()
+{
+    GtkWidget* window = (GtkWidget*)m_Window;
+    GtkWidget* content = gtk_bin_get_child(GTK_BIN(window));
+    if (!content)
+        return;
+
+    // Window -> Box -> [content | trigger]. Only one of them is visible at a time.
+    bool horizontalBar = FLAG_CHECK(m_Anchor, Anchor::Left) && FLAG_CHECK(m_Anchor, Anchor::Right);
+    GtkWidget* wrapper = gtk_box_new(horizontalBar ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget* trigger = gtk_drawing_area_new();
+    if (horizontalBar)
+        gtk_widget_set_size_request(trigger, -1, m_AutoHideTriggerSize);
+    else
+        gtk_widget_set_size_request(trigger, m_AutoHideTriggerSize, -1);
+
+    g_object_ref(content);
+    gtk_container_remove(GTK_CONTAINER(window), content);
+    gtk_box_pack_start(GTK_BOX(wrapper), content, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(wrapper), trigger, TRUE, TRUE, 0);
+    g_object_unref(content);
+    gtk_container_add(GTK_CONTAINER(window), wrapper);
+
+    m_AutoHideContent = content;
+    m_AutoHideTrigger = trigger;
+    m_Expanded = false;
+
+    gtk_widget_add_events(window, GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK);
+    g_signal_connect(window, "enter-notify-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEventCrossing*, gpointer data) -> gboolean
+                     {
+                         Window* self = (Window*)data;
+                         self->CancelCollapse();
+                         self->SetExpanded(true);
+                         return FALSE;
+                     }),
+                     this);
+    g_signal_connect(window, "leave-notify-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEventCrossing* event, gpointer data) -> gboolean
+                     {
+                         // Moving onto one of our own child widgets is not leaving
+                         if (event->detail != GDK_NOTIFY_INFERIOR)
+                             ((Window*)data)->ScheduleCollapse();
+                         return FALSE;
+                     }),
+                     this);
+}
+
+void Window::SetExpanded(bool expanded)
+{
+    if (!m_AutoHide || !m_Window || !m_AutoHideContent)
+        return;
+    if (expanded == m_Expanded)
+        return;
+    m_Expanded = expanded;
+    if (expanded)
+    {
+        gtk_widget_hide(m_AutoHideTrigger);
+        gtk_widget_show(m_AutoHideContent);
+    }
+    else
+    {
+        gtk_widget_hide(m_AutoHideContent);
+        gtk_widget_show(m_AutoHideTrigger);
+        // Let the surface shrink to the trigger strip
+        gtk_window_resize(m_Window, 1, 1);
+    }
+}
+
+bool Window::IsPointerInside() const
+{
+    if (!m_Window)
+        return false;
+    GdkWindow* gdkWindow = gtk_widget_get_window((GtkWidget*)m_Window);
+    GdkSeat* seat = gdk_display_get_default_seat(gdk_display_get_default());
+    GdkDevice* pointer = seat ? gdk_seat_get_pointer(seat) : nullptr;
+    if (!gdkWindow || !pointer)
+        return false;
+    int x = 0, y = 0;
+    // Returns the window below the pointer, if it belongs to our window
+    return gdk_window_get_device_position(gdkWindow, pointer, &x, &y, nullptr) != nullptr
+        && x >= 0 && y >= 0 && x < gdk_window_get_width(gdkWindow) && y < gdk_window_get_height(gdkWindow);
+}
+
+void Window::ScheduleCollapse()
+{
+    if (!m_AutoHide || m_Pinned || !m_Expanded)
+        return;
+    CancelCollapse();
+    m_CollapseSource = g_timeout_add(m_AutoHideDelay,
+                                     +[](gpointer data) -> gboolean
+                                     {
+                                         Window* self = (Window*)data;
+                                         self->m_CollapseSource = 0;
+                                         // Leave events can be spurious (e.g. when a menu closes)
+                                         if (!self->m_Pinned && !self->IsPointerInside())
+                                             self->SetExpanded(false);
+                                         return G_SOURCE_REMOVE;
+                                     },
+                                     this);
+}
+
+void Window::CancelCollapse()
+{
+    if (m_CollapseSource)
+    {
+        g_source_remove(m_CollapseSource);
+        m_CollapseSource = 0;
+    }
+}
+
+void Window::SetVisible(bool visible)
+{
+    if (m_AutoHide)
+    {
+        m_Pinned = visible;
+        CancelCollapse();
+        if (visible)
+            SetExpanded(true);
+        else if (!IsPointerInside())
+            SetExpanded(false);
+        else
+            ScheduleCollapse();
+        return;
+    }
+
+    m_UserHidden = !visible;
+    if (!m_Window)
+        return;
+    if (visible)
+        gtk_widget_show_all((GtkWidget*)m_Window);
+    else
+        gtk_widget_hide((GtkWidget*)m_Window);
+}
+
+bool Window::IsVisible() const
+{
+    return m_AutoHide ? m_Pinned : !m_UserHidden;
 }
 
 void Window::Destroy()
 {
     LOG("Window: Destroy");
+    CancelCollapse();
+    m_AutoHideContent = nullptr;
+    m_AutoHideTrigger = nullptr;
     m_MainWidget = nullptr;
     GtkWindow* window = m_Window;
     m_Window = nullptr;

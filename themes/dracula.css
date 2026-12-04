@@ -1,6 +1,7 @@
+/* Generated from dracula.scss - edit the SCSS file and recompile with: sass --no-source-map themes/dracula.scss themes/dracula.css */
 * {
   all: unset;
-  font-family: "CaskaydiaCove NF";
+  font-family: "NotoSansDisplayNerdFont";
 }
 
 .popup {
@@ -32,13 +33,18 @@ menu menuitem:selected {
   color: #282a36;
 }
 
+.bar {
+  margin: 0px 5px 5px 5px;
+  border: 2px solid #bd93f9;
+}
+
 .bar, tooltip {
   background-color: #282a36;
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .bar {
-  background-color: rgba(40, 42, 54, 0.85);
+  background-color: rgba(40, 42, 54, 0.5);
 }
 
 .right {
@@ -59,23 +65,43 @@ menu menuitem:selected {
 }
 
 .sleep-button {
-  font-size: 28px;
+  font-size: 25px;
   color: #6272a4;
 }
 
 .lock-button {
-  font-size: 22px;
+  font-size: 25px;
   color: #6272a4;
 }
 
 .exit-button {
-  font-size: 28px;
+  font-size: 22px;
   color: #6272a4;
 }
 
 .power-button {
   font-size: 25px;
   color: #ff5555;
+}
+
+.nightlight-on {
+  font-size: 22px;
+  color: #ffb86c;
+}
+
+.nightlight-off {
+  font-size: 22px;
+  color: #6272a4;
+}
+
+.hypridle-enabled {
+  font-size: 22px;
+  color: #6272a4;
+}
+
+.hypridle-disabled {
+  font-size: 22px;
+  color: #ff79c6;
 }
 
 .system-confirm {
@@ -110,14 +136,10 @@ highlight {
 }
 
 .audio-icon {
-  font-size: 24px;
+  font-size: 26px;
   color: #ffb86c;
 }
 
-.audio-volume {
-  font-size: 16px;
-  color: #ffb86c;
-}
 .audio-volume trough {
   background-color: #44475a;
 }
@@ -127,16 +149,16 @@ highlight {
 .audio-volume highlight {
   background-color: #ffb86c;
 }
+.audio-volume {
+  font-size: 16px;
+  color: #ffb86c;
+}
 
 .mic-icon {
-  font-size: 24px;
+  font-size: 22px;
   color: #bd93f9;
 }
 
-.mic-volume {
-  font-size: 16px;
-  color: #bd93f9;
-}
 .mic-volume trough {
   background-color: #44475a;
 }
@@ -146,31 +168,15 @@ highlight {
 .mic-volume highlight {
   background-color: #bd93f9;
 }
+.mic-volume {
+  font-size: 16px;
+  color: #bd93f9;
+}
 
 .package-outofdate {
   margin: -5px -5px -5px -5px;
   font-size: 24px;
   color: #ff5555;
-}
-
-.bt-num {
-  font-size: 16px;
-  color: #1793D1;
-}
-
-.bt-label-on {
-  font-size: 20px;
-  color: #1793D1;
-}
-
-.bt-label-off {
-  font-size: 24px;
-  color: #1793D1;
-}
-
-.bt-label-connected {
-  font-size: 28px;
-  color: #1793D1;
 }
 
 .disk-widget * {
@@ -324,110 +330,3 @@ highlight {
   font-size: 16px;
   font-weight: bold;
 }
-
-@keyframes connectanim {
-  from {
-    background-image: radial-gradient(circle farthest-side at center, #1793D1 0%, transparent 0%, transparent 100%);
-  }
-  to {
-    background-image: radial-gradient(circle farthest-side at center, #1793D1 0%, #1793D1 100%, transparent 100%);
-  }
-}
-@keyframes disconnectanim {
-  from {
-    background-image: radial-gradient(circle farthest-side at center, transparent 0%, #1793D1 0%, #1793D1 100%);
-  }
-  to {
-    background-image: radial-gradient(circle farthest-side at center, transparent 0%, transparent 100%, #1793D1 100%);
-  }
-}
-@keyframes scanonanim {
-  from {
-    color: #f1fa8c;
-  }
-  to {
-    color: #50fa7b;
-  }
-}
-@keyframes scanoffanim {
-  from {
-    color: #50fa7b;
-  }
-  to {
-    color: #f1fa8c;
-  }
-}
-.bt-bg {
-  background-color: #282a36;
-  border-radius: 16px;
-}
-
-.bt-header-box {
-  margin-top: 4px;
-  margin-right: 8px;
-  margin-left: 8px;
-  font-size: 24px;
-  color: #1793D1;
-}
-
-.bt-body-box {
-  margin-right: 8px;
-  margin-left: 8px;
-}
-
-.bt-button {
-  border-radius: 16px;
-  padding-left: 8px;
-  padding-right: 8px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  margin-bottom: 4px;
-  margin-top: 4px;
-  font-size: 16px;
-}
-.bt-button.active {
-  animation-name: connectanim;
-  animation-duration: 50ms;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-.bt-button.inactive {
-  animation-name: disconnectanim;
-  animation-duration: 50ms;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-.bt-button.failed {
-  color: #ff5555;
-}
-
-.bt-close {
-  color: #ff5555;
-  background-color: #44475a;
-  border-radius: 16px;
-  padding: 0px 8px 0px 7px;
-  margin: 0px 0px 0px 8px;
-}
-
-.bt-scan {
-  color: #f1fa8c;
-  background-color: #44475a;
-  border-radius: 16px;
-  padding: 2px 11px 0px 7px;
-  margin: 0px 0px 0px 10px;
-  font-size: 18px;
-}
-.bt-scan.active {
-  animation-name: scanonanim;
-  animation-duration: 50ms;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-.bt-scan.inactive {
-  animation-name: scanoffanim;
-  animation-duration: 50ms;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
-/*# sourceMappingURL=style.css.map */

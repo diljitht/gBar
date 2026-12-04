@@ -7,7 +7,7 @@ pkgver=r257.b1e2c2e
 pkgrel=1
 # Architectures which are atleast confirmed to somewhat work.
 arch=('x86_64' 'aarch64')
-pkgdesc='Blazingly fast status bar written with GTK'
+pkgdesc='Fast GTK status bar made for the Hyprland compositor'
 url='https://github.com/diljitht/gBar'
 source=("$_pkgname::git+$url")
 license=('MIT')
@@ -18,14 +18,18 @@ depends=('cairo'
          'glib2'
          'gtk3'
          'gtk-layer-shell'
+         'hypridle'
+         'hyprland'
+         'hyprlock'
+         'hyprshutdown'
+         'hyprsunset'
          'libdbusmenu-gtk3'
          'libsass'
          'pipewire'
-         'wayland')
-optdepends=('bluez-utils: Bluetooth support'
-            'dbus: Tray and bluetooth support'
-            'hyprland: Workspace widgets'
-            'pacman-contrib: Arch update checking')
+         'systemd'
+         'wayland'
+         'wireplumber')
+optdepends=('pacman-contrib: Arch update checking (Packages widget)')
 makedepends=('git' 'meson' 'ninja' 'python-packaging' 'glib2-devel')
 sha256sums=('SKIP')
 
@@ -44,5 +48,7 @@ package() {
     cd "$_pkgname"
     meson install -C build --destdir "$pkgdir"
     install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE
-    # TODO: Install default config into /usr/share (not supported by gBar)
+    # meson installs the default config to /usr/share/gBar/config and the
+    # bundled themes to /usr/share/gBar/themes/
+    install -Dm644 themes/LICENSE.dracula "$pkgdir"/usr/share/licenses/"$pkgname"/LICENSE.dracula
 }

@@ -41,6 +41,18 @@ public:
 
     void SetMainWidget(std::unique_ptr<Widget>&& mainWidget);
 
+    // Auto-hide: The content collapses into a thin strip at the screen edge (triggerSize pixels),
+    // and expands while the pointer is on it. After the pointer left, it collapses after delayMS.
+    // Should be set while creating the widget (OnWidget). Auto-hide windows should not be exclusive.
+    void SetAutoHide(bool enabled, uint32_t delayMS, uint32_t triggerSize);
+
+    // Visibility requested by the user (e.g. via keybind):
+    //  - Normal windows are shown or hidden completely.
+    //  - Auto-hide windows are pinned open (true) or return to auto-hide behaviour (false).
+    void SetVisible(bool visible);
+    void ToggleVisible() { SetVisible(!IsVisible()); }
+    bool IsVisible() const;
+
     int GetWidth() const;
     int GetHeight() const;
 
@@ -57,6 +69,12 @@ private:
     void UpdateMargin();
 
     void LoadCSS(GtkCssProvider* provider);
+
+    void SetupAutoHide();
+    void SetExpanded(bool expanded);
+    void ScheduleCollapse();
+    void CancelCollapse();
+    bool IsPointerInside() const;
 
     void MonitorAdded(GdkDisplay* display, GdkMonitor* monitor);
     void MonitorRemoved(GdkDisplay* display, GdkMonitor* monitor);
@@ -79,6 +97,19 @@ private:
     std::string m_TargetMonitor;
 
     GdkMonitor* m_Monitor = nullptr;
+
+    // Auto-hide
+    bool m_AutoHide = false;
+    uint32_t m_AutoHideDelay = 500;
+    uint32_t m_AutoHideTriggerSize = 2;
+    bool m_Pinned = false;   // Auto-hide windows: user wants the content to stay visible
+    bool m_Expanded = false; // Auto-hide windows: the content is currently shown
+    guint m_CollapseSource = 0;
+    GtkWidget* m_AutoHideContent = nullptr;
+    GtkWidget* m_AutoHideTrigger = nullptr;
+
+    // Non auto-hide windows: the user hid the window
+    bool m_UserHidden = false;
 
     bool bShouldQuit = false;
     bool bHandleMonitorChanges = false;

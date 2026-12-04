@@ -1,7 +1,12 @@
-// colorscheme(dracula)
-// See https://github.com/dracula/dracula-theme/blob/master/LICENSE or dracula/LICENSE for the license
+// gBar theme: Dracula
+// Palette: https://draculatheme.com/contribute (see themes/LICENSE.dracula for the license)
+//
+// Select a theme with "Theme: dracula" in the gBar config. Themes are searched in
+//   ~/.local/share/gBar/themes/<name>.scss|css
+//   /usr/share/gBar/themes/<name>.scss|css
+// To customize, copy this file into the first directory and edit it. Changes are applied live.
 $bg: #282a36;
-$bar-opacity: 0.85; // 0 = transparent, 1 = opaque; background only.
+$bar-opacity: 0.5; // 0 = transparent, 1 = opaque; background only.
 $fg: #f8f8f2;
 $inactive: #44475a;
 $darkblue: #6272a4;
@@ -14,13 +19,11 @@ $red: #ff5555;
 $yellow: #f1fa8c;
 
 
-$btblue: #1793D1;
-
 $textsize: 16px;
 
 *{
     all: unset;
-    font-family: "CaskaydiaCove NF";
+    font-family: "NotoSansDisplayNerdFont";
 }
 
 .popup {
@@ -57,9 +60,14 @@ menu menuitem:selected {
     //background-color: #00cc00
 }
 
+.bar {
+    margin: 0px 5px 5px 5px;
+    border: 2px solid $purple
+}
+
 .bar,tooltip{
     background-color: $bg;
-    border-radius: 16px;
+    border-radius: 10px;
 }
 
 .bar {
@@ -80,21 +88,21 @@ menu menuitem:selected {
 
 .reboot-button {
     font-size: 28px;
-    
+
     color: $darkblue;
 }
 .sleep-button {
-    font-size: 28px;
+    font-size: 25px;
 
     color: $darkblue;
 }
 .lock-button {
-    font-size: 22px;
+    font-size: 25px;
 
     color: $darkblue;
 }
 .exit-button {
-    font-size: 28px;
+    font-size: 22px;
 
     color: $darkblue;
 }
@@ -103,6 +111,24 @@ menu menuitem:selected {
     font-size: 25px;
 
     color: $red;
+}
+
+// Night light (hyprsunset) and idle inhibit (hypridle) toggles
+.nightlight-on {
+    font-size: 22px;
+    color: $orange;
+}
+.nightlight-off {
+    font-size: 22px;
+    color: $darkblue;
+}
+.hypridle-enabled {
+    font-size: 22px;
+    color: $darkblue;
+}
+.hypridle-disabled {
+    font-size: 22px;
+    color: $pink;
 }
 
 .power-box {
@@ -148,7 +174,7 @@ highlight {
 }
 
 .audio-icon {
-    font-size: 24px;
+    font-size: 26px;
     color: $orange;
 }
 
@@ -170,7 +196,7 @@ highlight {
 }
 
 .mic-icon {
-    font-size: 24px;
+    font-size: 22px;
     color: $purple;
     // margin-right: 0px;
 }
@@ -196,23 +222,6 @@ highlight {
     margin: -5px -5px -5px -5px;
     font-size: 24px;
     color: $red;
-}
-
-.bt-num {
-    font-size: $textsize;
-    color: $btblue;
-}
-.bt-label-on {
-    font-size: 20px;
-    color: $btblue;
-}
-.bt-label-off {
-    font-size: 24px;
-    color: $btblue;
-}
-.bt-label-connected {
-    font-size: 28px;
-    color: $btblue;
 }
 
 .disk-widget * {
@@ -355,110 +364,4 @@ highlight {
     color: $purple;
     font-size: $textsize;
     font-weight: bold;
-}
-
-// Bluetooth Widget
-@keyframes connectanim {
-    from {
-        background-image: radial-gradient(circle farthest-side at center, $btblue 0%, transparent 0%, transparent 100%)
-    }
-    to {
-        background-image: radial-gradient(circle farthest-side at center, $btblue 0%, $btblue 100%, transparent 100%)
-    }
-}
-@keyframes disconnectanim {
-    from {
-        background-image: radial-gradient(circle farthest-side at center, transparent 0%, $btblue 0%, $btblue 100%)
-    }
-    to {
-        background-image: radial-gradient(circle farthest-side at center, transparent 0%, transparent 100%, $btblue 100%)
-    }
-}
-
-@keyframes scanonanim {
-    from {
-        color: $yellow;
-    }
-    to {
-        color: $green;
-    }
-}
-@keyframes scanoffanim {
-    from {
-        color: $green;
-    }
-    to {
-        color: $yellow;
-    }
-}
-
-.bt-bg {
-    background-color: $bg;
-    border-radius: 16px;
-}
-.bt-header-box {
-    margin-top: 4px;
-    margin-right: 8px;
-    margin-left: 8px;
-    font-size: 24px;
-    color: $btblue;
-} 
-.bt-body-box {
-    margin-right: 8px;
-    margin-left: 8px;
-}
-.bt-button {
-    &.active {
-        animation-name: connectanim;
-        animation-duration: 50ms;
-        animation-timing-function: linear;
-        animation-fill-mode: forwards;
-    }
-    &.inactive {
-        animation-name: disconnectanim;
-        animation-duration: 50ms;
-        animation-timing-function: linear;
-        animation-fill-mode: forwards;
-    }
-    &.failed {
-        color: $red;
-    }
-    border-radius: 16px;
-    padding-left: 8px;
-    padding-right: 8px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-
-    margin-bottom: 4px;
-    margin-top: 4px;
-
-    font-size: 16px;
-    // color: $green;
-}
-.bt-close {
-    color: $red;
-    background-color: $inactive;
-    border-radius: 16px;
-	padding: 0px 8px 0px 7px;
-	margin: 0px 0px 0px 8px;
-}
-.bt-scan {
-    &.active {
-        animation-name: scanonanim;
-        animation-duration: 50ms;
-        animation-timing-function: linear;
-        animation-fill-mode: forwards;
-    }
-    &.inactive {
-        animation-name: scanoffanim;
-        animation-duration: 50ms;
-        animation-timing-function: linear;
-        animation-fill-mode: forwards;
-    }
-    color: $yellow;
-    background-color: $inactive;
-    border-radius: 16px;
-    padding: 2px 11px 0px 7px;
-	margin: 0px 0px 0px 10px;
-    font-size: 18px;
 }

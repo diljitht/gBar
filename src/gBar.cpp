@@ -3,10 +3,11 @@
 #include "System.h"
 #include "Bar.h"
 #include "AudioFlyin.h"
-#include "BluetoothDevices.h"
 #include "Plugin.h"
 #include "Config.h"
 #include "CSS.h"
+#include "Paths.h"
+#include "Control.h"
 
 #include <gio/gio.h>
 #include <cmath>
@@ -148,17 +149,26 @@ void PrintHelp()
         "\tgBar bar DP-1 \tOpens the status bar on monitor \"DP-1\"\n"
         "\tgBar bar 0    \tOpens the status bar on monitor 0 (Legacy)\n"
         "\tgBar audio    \tOpens the audio flyin on the current monitor\n"
+        "\tgBar toggle   \tShows/hides the running bar(s), e.g. from a Hyprland keybind:\n"
+        "\t              \t   bind = SUPER, B, exec, gBar toggle\n"
         "\n"
         "All options:\n"
         "\t--help/-h      \tPrints this help page and exits afterwards\n"
-        "\t--config/-c DIR\tOverrides the config search path to DIR and appends DIR to the CSS search path.\n"
-        "\t               \t   DIR cannot contain path shorthands like e.g. \"~\""
+        "\t--config/-c DIR\tUses DIR/config and DIR/themes/<theme>.(s)css before the standard locations.\n"
+        "\t               \t   DIR cannot contain path shorthands like e.g. \"~\"\n"
+        "\n"
+        "Files (the first one found is used):\n"
+        "\tconfig         \t~/.config/gBar/config, /usr/share/gBar/config\n"
+        "\ttheme          \t~/.local/share/gBar/themes/<theme>.(s)css, /usr/share/gBar/themes/<theme>.(s)css\n"
         "\n"
         "All available widgets:\n"
         "\tbar            \tThe main status bar\n"
         "\taudio          \tAn audio volume slider flyin\n"
         "\tmic            \tA microphone volume slider flyin\n"
-        "\tbluetooth      \tA bluetooth connection widget\n"
+        "\n"
+        "Commands for a running bar (optionally followed by a monitor):\n"
+        "\ttoggle         \tShow/hide the bar (auto-hide: pin it open / release it)\n"
+        "\tshow, hide     \tShow or hide the bar\n"
         "\t[plugin]       \tTries to open and run the plugin lib[plugin].so\n");
 }
 
@@ -176,20 +186,6 @@ void CreateWidget(const std::string& widget, Window& window)
     {
         OpenAudioFlyin(window, window.GetName(), AudioFlyin::Type::Microphone);
     }
-#ifdef WITH_BLUEZ
-    else if (widget == "bluetooth")
-    {
-        if (RuntimeConfig::Get().hasBlueZ)
-        {
-            BluetoothDevices::Create(window, window.GetName());
-        }
-        else
-        {
-            LOG("Blutooth disabled, cannot open bluetooth widget!");
-            exit(1);
-        }
-    }
-#endif
     else
     {
         Plugin::LoadWidgetFromPlugin(widget, window, window.GetName());
@@ -263,6 +259,16 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (widget == "toggle" || widget == "show" || widget == "hide")
+    {
+        if (Control::Send(widget, monitorName) == 0)
+        {
+            LOG("No running bar found" << (monitorName.empty() ? "" : " on " + monitorName) << ".");
+            return 1;
+        }
+        return 0;
+    }
+
     struct sigaction action = {};
     action.sa_handler = RequestShutdown;
     sigemptyset(&action.sa_mask);
@@ -277,10 +283,6 @@ int main(int argc, char** argv)
     const char* lockName = nullptr;
     if (widget == "audio" || widget == "mic")
         lockName = "gBar__audio.lock";
-#ifdef WITH_BLUEZ
-    else if (widget == "bluetooth")
-        lockName = "gBar__bluetooth.lock";
-#endif
     if (lockName)
     {
         const char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
@@ -385,12 +387,32 @@ int main(int argc, char** argv)
 
     window.Init(overrideConfigLocation);
     ReloadContext reloadContext{argv, 0, {}, {}};
-    WatchFile(reloadContext, Config::GetLoadedPath());
+    // Also watch the locations that take priority over the loaded files, so that creating
+    // e.g. ~/.config/gBar/config while running the packaged default takes effect immediately.
+    for (auto& path : Paths::ConfigCandidates(overrideConfigLocation))
+        WatchFile(reloadContext, path);
+    for (auto& path : Paths::ThemeCandidates(Config::Get().theme, overrideConfigLocation, !Config::Get().forceCSS))
+        WatchFile(reloadContext, path);
     WatchFile(reloadContext, CSS::GetLoadedPath());
     window.OnWidget = [&]()
     {
         CreateWidget(widget, window);
     };
+    if (widget == "bar")
+    {
+        Control::Listen(window.GetName(),
+                        [&window](const std::string& command)
+                        {
+                            if (command == "toggle")
+                                window.ToggleVisible();
+                            else if (command == "show")
+                                window.SetVisible(true);
+                            else if (command == "hide")
+                                window.SetVisible(false);
+                            else
+                                LOG("Unknown control command: " << command);
+                        });
+    }
     // Only the flag is touched in signal context; GTK and cleanup run here.
     std::pair<Window*, bool> shutdownData{&window, false};
     guint shutdownSource = g_timeout_add(50, [](gpointer data) -> gboolean
@@ -413,6 +435,7 @@ int main(int argc, char** argv)
         g_file_monitor_cancel(monitor);
         g_object_unref(monitor);
     }
+    Control::Stop();
     System::FreeResources();
     // Never unlink flock files: another process may already have opened the inode.
     // Closing our descriptor (also automatic on abnormal exit) releases only our lock.

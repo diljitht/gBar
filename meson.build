@@ -13,16 +13,6 @@ project('gBar',
 wayland_client = dependency('wayland-client')
 wayland_scanner = find_program('wayland-scanner')
 
-ext_workspace_src = custom_target('generate-ext-workspace-src',
-                                  input: ['protocols/ext-workspace-unstable-v1.xml'],
-                                  output: ['ext-workspace-unstable-v1.c'],
-                                  command: [wayland_scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
-
-ext_workspace_header = custom_target('generate-ext-workspace-header',
-                                  input: ['protocols/ext-workspace-unstable-v1.xml'],
-                                  output: ['ext-workspace-unstable-v1.h'],
-                                  command: [wayland_scanner, 'client-header', '@INPUT@', '@OUTPUT@'])
-
 wlr_foreign_toplevel_src = custom_target('generate-wlr-foreign-toplevel-src',
                                   input: ['protocols/wlr-foreign-toplevel-management-unstable-v1.xml'],
                                   output: ['wlr-foreign-toplevel-management-unstable-v1.c'],
@@ -47,13 +37,14 @@ headers = [
   'src/Widget.h',
   'src/Window.h',
   'src/Wayland.h',
+  'src/Workspaces.h',
   'src/Config.h',
-  'src/CSS.h'
+  'src/CSS.h',
+  'src/Paths.h',
+  'src/Control.h'
 ]
 
 sources = [
-    ext_workspace_src,
-    ext_workspace_header,
     wlr_foreign_toplevel_src,
     wlr_foreign_toplevel_header,
    'src/Window.cpp',
@@ -63,9 +54,10 @@ sources = [
    'src/Bar.cpp',
    'src/Workspaces.cpp',
    'src/AudioFlyin.cpp',
-   'src/BluetoothDevices.cpp',
    'src/Plugin.cpp',
    'src/Config.cpp',
+   'src/Paths.cpp',
+   'src/Control.cpp',
    'src/CSS.cpp',
    'src/Log.cpp',
    'src/SNI.cpp',
@@ -73,14 +65,6 @@ sources = [
 
 dependencies = [gtk, gtk_layer_shell, pipewire, spa, wayland_client]
 
-if get_option('WithHyprland')
-  add_global_arguments('-DWITH_HYPRLAND', language: 'cpp')
-  headers += 'src/Workspaces.h'
-endif
-if get_option('WithWorkspaces')
-  add_global_arguments('-DWITH_WORKSPACES', language: 'cpp')
-  headers += 'src/Workspaces.h'
-endif
 if get_option('WithLibSass')
   add_global_arguments('-DWITH_LIBSASS', language: 'cpp')
   dependencies += dependency('libsass')
@@ -88,9 +72,6 @@ endif
 if get_option('WithAMD')
   add_global_arguments('-DWITH_AMD', language: 'cpp')
   headers += 'src/AMDGPU.h'
-endif
-if get_option('WithBlueZ')
-  add_global_arguments('-DWITH_BLUEZ', language: 'cpp')
 endif
 if get_option('WithSNI')
   add_global_arguments('-DWITH_SNI', language: 'cpp')
@@ -127,6 +108,7 @@ if get_option('WithSNI')
 endif
 
 add_global_arguments('-DUSE_LOGFILE', language: 'cpp')
+add_global_arguments('-DGBAR_DATADIR="' + get_option('prefix') / get_option('datadir') + '"', language: 'cpp')
 
 libgBar = library('gBar',
   sources,
@@ -150,8 +132,14 @@ install_headers(
   subdir: 'gBar'
 )
 
+# Default configuration (/usr/share/gBar/config) and bundled themes (/usr/share/gBar/themes)
 install_data(
-  ['css/style.css',
-   'css/style.scss'],
+  'data/config',
   install_dir: get_option('datadir') / 'gBar'
+)
+
+install_data(
+  ['themes/dracula.scss',
+   'themes/dracula.css'],
+  install_dir: get_option('datadir') / 'gBar' / 'themes'
 )

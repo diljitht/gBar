@@ -11,7 +11,6 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-#ifdef WITH_WORKSPACES
 namespace Workspaces
 {
     void Init();
@@ -101,4 +100,3 @@ namespace Workspaces
         }
     }
 }
-#endif

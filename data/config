@@ -1,36 +1,183 @@
-# Example configuration.
-# Everything after '#' is ignored
+# gBar configuration - default values
+# ====================================
+# Installed as /usr/share/gBar/config. gBar reads the first of these files that exists:
+#
+#     1. <DIR>/config                 (only when started with --config DIR)
+#     2. ~/.config/gBar/config        ($XDG_CONFIG_HOME/gBar/config)
+#     3. /usr/share/gBar/config       (this file)
+#
+# To customize: copy this file to ~/.config/gBar/config and edit it. gBar reloads itself
+# when the config or the theme changes. Options that are not listed in your file keep their
+# built-in default, which is the value shown for each option below.
+#
+# gBar is made for Hyprland. It needs a running Hyprland session; see the README for the
+# list of dependencies.
+#
 # Format of the variables:
 #    [variable]: [value]
-# Whitespaces are ignored in the following locations:
+# Everything after '#' is ignored. Whitespaces are ignored in the following locations:
 # - Before the variable
 # - After the ':'
 # - After the value
 #
-# String variables can be escaped ([Notation in config] -> "Result"):
-# - foo\\bar -> "foo<backlash>bar"
-# - foo\nbar -> "foo<newline>bar"
-# - foo\sbar -> "foo bar"
+# Variable types:
+#    bool    true | false
+#    number  whole number (volumes and a few others accept fractions)
+#    string  free text. Escapes ([Notation in config] -> "Result"):
+#              foo\\bar -> "foo<backlash>bar"
+#              foo\nbar -> "foo<newline>bar"
+#              foo\sbar -> "foo bar"   (needed for leading/trailing spaces)
+#    list    [Entry, Entry, ...]
+
+# ---------------------------------------------------------------------------------------
+# Theme
+# ---------------------------------------------------------------------------------------
+
+# The theme (style sheet) to use. Themes are searched, in this order, in
+#     <DIR>/themes/<Theme>.scss|css            (only when started with --config DIR)
+#     ~/.local/share/gBar/themes/<Theme>.scss|css
+#     /usr/share/gBar/themes/<Theme>.scss|css
+# SCSS is preferred over CSS, unless ForceCSS is set. Installed themes: dracula
+# To create your own, copy /usr/share/gBar/themes/dracula.scss to ~/.local/share/gBar/themes/
+# and give it a new name. A path to a .scss/.css file is also accepted.
+# Possible values: a theme name or a path
+Theme: dracula
 
 # If true, gBar ignores *.scss files and only tries to load *.css files.
-# This is useful, if you don't want to SCSS, or if you want to use newer SCSS features,
+# This is useful, if you don't want to use SCSS, or if you want to use newer SCSS features,
 # that libsass (the backend gBar uses) doesn't support.
+# Possible values: true, false
 ForceCSS: false
+
+# ---------------------------------------------------------------------------------------
+# Layout
+# ---------------------------------------------------------------------------------------
 
 # The following three options control the ordering of the widgets.
 # Reordering can cause slight margin inconsistencies,
 # so it is recommend to only make minor adjustments to the default layout.
 # Adding the same widget multiple times to the layout is *not* supported and will cause issues.
+#
+# Available widgets:
+#   Workspaces  Hyprland workspaces and scratchpads
+#   Time        Clock
+#   Title       Title of the active window
+#   Tray        System tray (StatusNotifier icons)
+#   Packages    Number of out-of-date packages
+#   Audio       Speaker volume (+ microphone, see AudioInput)
+#   NightLight  Night light toggle (hyprsunset)
+#   Hypridle    Toggle to temporarily disable hypridle
+#   Network     Upload/download speed
+#   Sensors     Shorthand for Disk, VRAM, GPU, RAM, CPU and Battery
+#   Disk, VRAM, GPU, RAM, CPU, Battery   Individual sensors
+#   Power       Logout, lock, suspend, restart and shutdown buttons
 
 # Widgets to show on the left side
 WidgetsLeft: [Workspaces]
 # Widgets to center
 WidgetsCenter: [Time]
 # Widgets to display on the right side
-WidgetsRight: [Tray, Packages, Audio, Bluetooth, Network, Disk, VRAM, GPU, RAM, CPU, Battery, Power]
+WidgetsRight: [Tray, Packages, Audio, NightLight, Hypridle, Network, Disk, VRAM, GPU, RAM, CPU, Battery, Power]
 
-# The CPU sensor to use
-CPUThermalZone: /sys/devices/pci0000:00/0000:00:18.3/hwmon/hwmon2/temp1_input
+# The location of the bar
+# Needs to be capitalized!!
+# Possible values: L (Left), R (Right), T (Top), B (Bottom)
+Location: T
+
+# When the location is set to side, this option forces everything (even text) to be right-side up.
+# *Always* make sure to enable SensorTooltips when enabling this option. Failure to do so *will* cause graphical issues.
+# Possible values: true, false
+IconsAlwaysUp: false
+
+# Forces the widgets in the center to be centered.
+# This can cause the right widget to clip outside, if there is not enough space on screen (e.g. when opening the text)
+# Setting this to false will definitely fix this issue, but it won't look very good, since the widgets will be off-center.
+# So try to decrease "CenterSpace" first, before setting this configuration to false.
+# Legacy name: CenterTime
+# Possible values: true, false
+CenterWidgets: true
+
+# How much space (in pixels) should be reserved for the center widgets.
+# Setting this too high can cause the right widgets to clip outside.
+# Therefore try to set it as low as possible if you experience clipping.
+# Although keep in mind, that a value that is too low can cause the widget to be be off-center,
+# which can also cause clipping.
+# If you can't find an optimal value, consider setting 'CenterWidgets' to false
+# Legacy name: TimeSpace
+# Possible values: 0 and up
+CenterSpace: 300
+
+# ---------------------------------------------------------------------------------------
+# Auto-hide and visibility
+# ---------------------------------------------------------------------------------------
+
+# Hide the bar until the mouse pointer touches the screen edge the bar is located at.
+# An auto-hiding bar floats above windows instead of reserving space for itself.
+# Independent of this option, the bar can be toggled from a Hyprland keybind:
+#     bind = SUPER, B, exec, gBar toggle      # also: gBar show, gBar hide
+# Without auto-hide, this shows/hides the bar completely. With auto-hide, it pins the bar
+# open (and releases it again).
+# Possible values: true, false
+AutoHide: false
+
+# How long (in milliseconds) the bar stays visible after the pointer left it. Only used with AutoHide
+# Possible values: 0 and up
+AutoHideDelay: 500
+
+# Thickness (in pixels) of the invisible strip at the screen edge, that reveals the bar. Only used with AutoHide
+# Possible values: 1 and up
+AutoHideTriggerSize: 2
+
+# ---------------------------------------------------------------------------------------
+# Power menu (hyprshutdown)
+# ---------------------------------------------------------------------------------------
+
+# Logout, restart and shutdown use hyprshutdown (https://github.com/hyprwm/hyprshutdown),
+# which gracefully asks all applications to close before Hyprland exits.
+# The commands are run with /bin/sh. Each button has to be clicked twice to confirm.
+
+# Logout (exit Hyprland)
+ExitCommand: hyprshutdown -t "Logging out..."
+
+# Restart
+RebootCommand: hyprshutdown -t "Restarting..." --post-cmd "systemctl reboot"
+
+# Shutdown
+ShutdownCommand: hyprshutdown -t "Shutting down..." --post-cmd "systemctl poweroff"
+
+# Lock the screen
+LockCommand: pidof hyprlock || hyprlock
+
+# Suspend
+SuspendCommand: systemctl suspend
+
+# ---------------------------------------------------------------------------------------
+# Night light (hyprsunset) and idle handling (hypridle)
+# ---------------------------------------------------------------------------------------
+
+# Color temperature in Kelvin, used when the night light is turned on. Lower is warmer.
+# The night light widget talks to hyprsunset via "hyprctl hyprsunset". If hyprsunset is not
+# running, it is started. Turning the night light off sets the neutral temperature (6500K).
+# Possible values: 1000 - 20000 (6500 is neutral)
+NightLightTemperature: 4000
+
+# The hyprsunset executable
+HyprsunsetCommand: hyprsunset
+
+# The hypridle executable. The Hypridle widget stops (SIGTERM) all hypridle processes of the
+# current user to temporarily disable idle handling (dimming, locking, suspending) and starts
+# this command to enable it again. If you start hypridle with a systemd user service, that
+# service must not restart it automatically.
+HypridleCommand: hypridle
+
+# ---------------------------------------------------------------------------------------
+# Hardware
+# ---------------------------------------------------------------------------------------
+
+# The CPU sensor to use. There is no standard location, look in /sys/class/hwmon/*/ for a
+# temp*_input file of your CPU (e.g. k10temp on AMD or coretemp on Intel).
+# Possible values: path to a file that contains the temperature in millidegrees Celsius
+#CPUThermalZone: /sys/class/hwmon/hwmon2/temp1_input
 
 # The card to poll when using AMDGPU. If you don't have an AMD card, you can skip this config.
 # Possible values can be found by querying /sys/class/drm
@@ -39,102 +186,89 @@ DrmAmdCard: card0
 # Relative path to AMD gpu thermal sensor, appended after /sys/class/drm/<DrmAmdCard>
 AmdGPUThermalZone: /device/hwmon/hwmon1/temp1_input
 
-# The command to execute on suspend
-SuspendCommand: ~/.config/scripts/sys.sh suspend
+# The folder, where the battery sensors reside. The battery widget is hidden if it doesn't exist.
+# Possible values: A folder in /sys/class/power_supply (e.g. BAT0, BAT1)
+#BatteryFolder: /sys/class/power_supply/BAT0
 
-# The command to execute on lock
-LockCommand: ~/.config/scripts/sys.sh lock
-
-# The command to execute on exit
-ExitCommand: killall Hyprland
-
-# The folder, where the battery sensors reside
-BatteryFolder: /sys/class/power_supply/BAT1
-
-# Threshold, when the battery is considered low and a different color (as specified by the 'battery-warning' CSS property) is applied
+# Threshold (in percent), when the battery is considered low and a different color
+# (as specified by the 'battery-warning' CSS property) is applied
+# Possible values: 0 - 100
 BatteryWarnThreshold: 20
 
 # The partition to monitor with disk sensor
+# Possible values: any mount point
 DiskPartition: /
+
+# The network adapter to use. You can query /sys/class/net for all possible values
+# Possible values: e.g. eno1, enp3s0, wlan0
+NetworkAdapter: eno1
+
+# Disables the network widget when set to false
+# Possible values: true, false
+NetworkWidget: true
+
+# Use tooltips instead of sliders for the sensors
+# Possible values: true, false
+SensorTooltips: false
+
+# The size (in pixels) of the circular sensors
+SensorSize: 24
+
+# The size (in pixels) of the network icon
+NetworkIconSize: 24
+
+# These set the range for the network widget. The widget changes colors at six intervals:
+#    - Below Min...Bytes ("under")
+#    - Between ]0%;25%]. 0% = Min...Bytes; 100% = Max...Bytes ("low")
+#    - Between ]25%;50%]. 0% = Min...Bytes; 100% = Max...Bytes ("mid-low")
+#    - Between ]50%;75%]. 0% = Min...Bytes; 100% = Max...Bytes ("mid-high")
+#    - Between ]75%;100%]. 0% = Min...Bytes; 100% = Max...Bytes ("high")
+#    - Above Max...Bytes ("over")
+# Possible values: bytes per second, 0 and up
+MinDownloadBytes: 0
+MaxDownloadBytes: 10485760 # 10 * 1024 * 1024 = 10 MiB
+MinUploadBytes: 0
+MaxUploadBytes: 4194304    # 4 * 1024 * 1024 = 4 MiB
+
+# ---------------------------------------------------------------------------------------
+# Workspaces (Hyprland)
+# ---------------------------------------------------------------------------------------
 
 # Overrides the icon of the nth (in this case the first) workspace.
 # Please note the missing space between "," and the symbol. Adding a space here adds it to the bar too!
-#WorkspaceSymbol: 1,
+#WorkspaceSymbol: 1,<icon>
 
 # The default symbol for the workspaces
 DefaultWorkspaceSymbol: 
 
-# All of the icons that can be modified.
-# Please note that some icons require a space ("\s") (e.g. default ShutdownIcon)
-ShutdownIcon: \s
-RebootIcon: 󰑐
-SleepIcon: 󰏤
-LockIcon: 
-ExitIcon: 󰗼
-BTOffIcon: 󰂲
-BTOnIcon: 󰂯
-BTConnectedIcon: 󰂱
-DevKeyboardIcon: 󰌌\s
-DevMouseIcon: 󰍽\s
-DevHeadsetIcon: 󰋋\s
-DevControllerIcon: 󰖺\s
-DevUnknownIcon: \s
-SpeakerMutedIcon: 󰝟
-SpeakerHighIcon: 󰕾
-MicMutedIcon: 󰍭
-MicHighIcon: 󰍬
-PackageOutOfDateIcon: 󰏔\s
-
-# Scroll through the workspaces of the current monitor instead of all workspaces
-WorkspaceScrollOnMonitor: true
-
-# When true: Scroll up -> Next workspace instead of previous workspace. Analogous with scroll down
-WorkspaceScrollInvert: false
-
-# Number of workspaces to display. Displayed workspace IDs are 1-n (Default: 1-9)
+# Number of workspaces to display. Displayed workspace IDs are 1-n
+# Possible values: 1 and up
 NumWorkspaces: 9
 
 # Hide trailing unused workspaces (by ID). A workspace is considered unused, if it has no window on it
-WorkspaceHideUnused: true
+# Possible values: true, false
+WorkspaceHideUnused: false
 
-# Use Hyprland IPC instead of the ext_workspace protocol for workspace polling.
-# Hyprland IPC is *slightly* less performant (+0.1% one core), but way less bug prone,
-# since the protocol is not as feature complete as Hyprland IPC.
-# NOTE: Hyprland no longer supports ext-workspace-unstable-v1 as of commit bb09334.
-# Hyprland IPC is thus *required* for workspace support under Hyprland >=v0.30.0!
-UseHyprlandIPC: true
+# Scroll through the workspaces of the current monitor instead of all workspaces
+# Possible values: true, false
+WorkspaceScrollOnMonitor: true
 
-# The location of the bar
-# Needs to be capitalized!!
-# Values are: L (Left), R (Right), T (Top), B (bottom)
-Location: T
+# When true: Scroll up -> Next workspace instead of previous workspace. Analogous with scroll down
+# Possible values: true, false
+WorkspaceScrollInvert: false
 
-# When the location is set to side, this option forces everything (even text) to be right-side up.
-# *Always* make sure to enable SensorTooltips when enabling this option. Failure to do so *will* cause graphical issues.
-IconsAlwaysUp: false
+# ---------------------------------------------------------------------------------------
+# Time
+# ---------------------------------------------------------------------------------------
 
-# Forces the widgets in the center to be centered.
-# This can cause the right widget to clip outside, if there is not enough space on screen (e.g. when opening the text)
-# Setting this to false will definitely fix this issue, but it won't look very good, since the widgets will be off-center.
-# So try to decrease "CenterSpace" first, before setting this configuration to false.
-# Legacy name: CenterTime
-CenterWidgets: true
-
-# How much space should be reserved for the center widgets. Setting this too high can cause the right widgets to clip outside.
-# Therefore try to set it as low as possible if you experience clipping.
-# Although keep in mind, that a value that is too low can cause the widget to be be off-center,
-# which can also cause clipping.
-# If you can't find an optimal value, consider setting 'CenterWidgets' to false
-# Legacy name: TimeSpace
-CenterSpace: 300
-
-# Set datetime style
+# Set datetime style. See "man strftime" for the format specifiers.
 DateTimeStyle: %a %D - %H:%M:%S %Z
 
 # While hovering the time widget, reveal DateTimeStyleFull beside the (fixed) DateTimeStyle.
 # E.g. with DateTimeStyle "%I:%M %p" and DateTimeStyleFull "%a, %d/%m/%y" the date slides in on hover.
-#TimeFullOnHover: true
-#DateTimeStyleFull: %a, %d/%m/%y
+# Possible values: true, false
+TimeFullOnHover: false
+DateTimeStyleFull: %a %D - %H:%M:%S %Z
 
 # Set datetime locale (defaults to system locale if not set or set to empty string)
 #DateTimeLocale: de_DE.utf8
@@ -143,53 +277,55 @@ DateTimeStyle: %a %D - %H:%M:%S %Z
 # If you have the title in the center, consider also increasing "CenterSpace"
 MaxTitleLength: 30
 
+# ---------------------------------------------------------------------------------------
+# Audio (PipeWire)
+# ---------------------------------------------------------------------------------------
+
 # Adds a audio input(aka. microphone) widget
+# Possible values: true, false
 AudioInput: false
 
 # Sets the audio slider to be on reveal (Just like the sensors) when true. Only affects the bar.
+# Possible values: true, false
 AudioRevealer: false
 
 # Sets the rate of change of the slider on each scroll. In Percent
 AudioScrollSpeed: 5
 
 # Display numbers instead of a slider for the two audio widgets. Doesn't affect the audio flyin
+# Possible values: true, false
 AudioNumbers: false
 
 # Manually perform the flyin animation for the audio widget. Enabling this can cause some graphical issues (Damage tracking issues after the flyin disappers) on Hyprland.
 # So it is recommended to disable this on Hyprland and configure the flyin animation there:
 #   layerrule = animation slide, gbar-audio
+# Possible values: true, false
 ManualFlyinAnimation: false
+
+# Limits the range of the audio slider. Only works for audio output.
+# Slider "empty" is AudioMinVolume, Slider "full" is AudioMaxVolume
+# Possible values: percent, may be fractional
+AudioMinVolume: 0
+AudioMaxVolume: 100
+
+# ---------------------------------------------------------------------------------------
+# Packages
+# ---------------------------------------------------------------------------------------
 
 # Command that is run to check if there are out-of-date packages.
 # The script should return *ONLY* a number. If it doesn't output a number, updates are no longer checked.
-# Default value is applicable for Arch Linux. (See scripts/update.sh for a human-readable version)
+# Default value is applicable for Arch Linux (needs pacman-contrib). See scripts/update.sh for a human-readable version
 CheckPackagesCommand: p="$(checkupdates)"; e=$?; if [ $e -eq 127 ] ; then exit 127; fi; if [ $e -eq 2 ] ; then echo "0" && exit 0; fi; echo "$p" | wc -l
-
 
 # How often to check for updates. In seconds
 CheckUpdateInterval: 300
 
-# Limits the range of the audio slider. Only works for audio output.
-# Slider "empty" is AudioMinVolume, Slider "full" is AudioMaxVolume
-# AudioMinVolume: 30 # Audio can't get below 30%
-# AudioMaxVolume: 120 # Audio can't get above 120%
-
-# The network adapter to use. You can query /sys/class/net for all possible values
-NetworkAdapter: eno1
-
-# Disables the network widget when set to false
-NetworkWidget: true
-
-# Use tooltips instead of sliders for the sensors
-SensorTooltips: false
-
-# The size of the of the circular sensors
-SensorSize: 24
-
-# The size of the network icon
-NetworkIconSize: 24
+# ---------------------------------------------------------------------------------------
+# System tray
+# ---------------------------------------------------------------------------------------
 
 # Enables tray icons
+# Possible values: true, false
 EnableSNI: true
 
 # SNIIconSize sets the icon size for a SNI icon.
@@ -210,14 +346,23 @@ EnableSNI: true
 # Prevents steam from displaying. Note: Steam doesn't have a tooltip, which means the object path is filtered instead.
 #SNIDisabled: steam, true
 
-# These set the range for the network widget. The widget changes colors at six intervals:
-#    - Below Min...Bytes ("under")
-#    - Between ]0%;25%]. 0% = Min...Bytes; 100% = Max...Bytes ("low")
-#    - Between ]25%;50%]. 0% = Min...Bytes; 100% = Max...Bytes ("mid-low")
-#    - Between ]50%;75%]. 0% = Min...Bytes; 100% = Max...Bytes ("mid-high")
-#    - Between ]75%;100%]. 0% = Min...Bytes; 100% = Max...Bytes ("high")
-#    - Above Max...Bytes ("over")
-MinDownloadBytes: 0
-MaxDownloadBytes: 10485760 # 10 * 1024 * 1024 = 10 MiB
-MinUploadBytes:   0
-MaxUploadBytes:   5242880    # 5 * 1024 * 1024 = 5 MiB
+# ---------------------------------------------------------------------------------------
+# Icons (Nerd Font symbols)
+# ---------------------------------------------------------------------------------------
+
+# All of the icons that can be modified.
+# Please note that some icons require a space ("\s") (e.g. default ShutdownIcon)
+ShutdownIcon: \s
+RebootIcon: 󰑐
+SleepIcon: 󰏤
+LockIcon: 
+ExitIcon: 󰗼
+SpeakerMutedIcon: 󰝟
+SpeakerHighIcon: 󰕾
+MicMutedIcon: 󰍭
+MicHighIcon: 󰍬
+PackageOutOfDateIcon: 󰏔\s
+NightLightOnIcon: 󰖔
+NightLightOffIcon: 󰖨
+HypridleEnabledIcon: 󰒲
+HypridleDisabledIcon: 󰅶

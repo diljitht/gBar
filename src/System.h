@@ -45,34 +45,6 @@ namespace System
     };
     DiskInfo GetDiskInfo();
 
-#ifdef WITH_BLUEZ
-    struct BluetoothDevice
-    {
-        bool connected;
-        bool paired;
-        std::string mac;
-        std::string name;
-        // Known types: input-[keyboard,mouse]; audio-headset
-        std::string type;
-    };
-
-    struct BluetoothInfo
-    {
-        std::string defaultController;
-        std::vector<BluetoothDevice> devices;
-    };
-    BluetoothInfo GetBluetoothInfo();
-    void StartBTScan();
-    void StopBTScan();
-
-    // MT functions, callback, is from different thread
-    void ConnectBTDevice(BluetoothDevice& device, std::function<void(bool, BluetoothDevice&)> onFinish);
-    void DisconnectBTDevice(BluetoothDevice& device, std::function<void(bool, BluetoothDevice&)> onFinish);
-
-    void OpenBTWidget();
-
-    std::string BTTypeToIcon(const BluetoothDevice& dev);
-#endif
 
     struct AudioInfo
     {
@@ -88,7 +60,6 @@ namespace System
     void SetMutedSink(bool muted);
     void SetMutedSource(bool muted);
 
-#ifdef WITH_WORKSPACES
     enum class WorkspaceStatus
     {
         Dead,
@@ -112,7 +83,6 @@ namespace System
     WorkspaceStatus GetSpecialWorkspaceStatus(uint32_t index);
     std::string GetSpecialWorkspaceName(uint32_t index);
     void ToggleSpecialWorkspace(uint32_t index);
-#endif
 
     // Bytes per second upload. dx is time since last call. Will always return 0 on first run
     double GetNetworkBpsUpload(double dt);
@@ -128,11 +98,26 @@ namespace System
 
     std::string GetActiveWindowTitle();
 
+    // Power actions. Shutdown, Reboot and ExitWM go through hyprshutdown by default
+    // (see ShutdownCommand, RebootCommand and ExitCommand). None of them block the bar.
     void Shutdown();
     void Reboot();
     void ExitWM();
     void Lock();
     void Suspend();
+
+    // Runs a shell command in the background without waiting for it.
+    void RunDetached(const std::string& command);
+
+    // Night light via hyprsunset. Neither function blocks.
+    // Enabled means hyprsunset is running with a temperature below neutral (6500K).
+    bool IsNightLightEnabled();            // Cached; refreshed asynchronously by RefreshNightLight
+    void RefreshNightLight();
+    void SetNightLight(bool enabled);
+
+    // Idle handling via hypridle. "Enabled" means the hypridle process is running.
+    bool IsHypridleEnabled();
+    void SetHypridle(bool enabled);
 
     void Init(const std::string& overrideConfigLocation);
     void FreeResources();

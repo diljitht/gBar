@@ -1,93 +1,17 @@
 #include "Workspaces.h"
 #include "Wayland.h"
-#include <ext-workspace-unstable-v1.h>
 #include <unordered_map>
 #include <poll.h>
 
-#ifdef WITH_WORKSPACES
 namespace Workspaces
 {
-    namespace Wayland
-    {
-        using WaylandMonitor = ::Wayland::Monitor;
-        using WaylandWorkspaceGroup = ::Wayland::WorkspaceGroup;
-        using WaylandWorkspace = ::Wayland::Workspace;
-
-        static std::string lastPolledMonitor;
-        void PollStatus(const std::string& monitor, uint32_t)
-        {
-            ::Wayland::PollEvents();
-            lastPolledMonitor = monitor;
-        }
-        System::WorkspaceStatus GetStatus(uint32_t workspaceId)
-        {
-            const ::Wayland::Monitor* monitor = ::Wayland::FindMonitorByName(lastPolledMonitor);
-            if (!monitor)
-            {
-                LOG("Polled monitor doesn't exist!");
-                return System::WorkspaceStatus::Dead;
-            }
-
-            auto& workspaces = ::Wayland::GetWorkspaces();
-            auto workspaceIt = std::find_if(workspaces.begin(), workspaces.end(),
-                                            [&](const std::pair<zext_workspace_handle_v1*, WaylandWorkspace>& ws)
-                                            {
-                                                return ws.second.id == workspaceId;
-                                            });
-            if (workspaceIt == workspaces.end())
-            {
-                return System::WorkspaceStatus::Dead;
-            }
-
-            const WaylandWorkspaceGroup& group = ::Wayland::GetWorkspaceGroups().at(monitor->workspaceGroup);
-            if (group.lastActiveWorkspace)
-            {
-                const WaylandWorkspace& activeWorkspace = workspaces.at(group.lastActiveWorkspace);
-                if (activeWorkspace.id == workspaceId && activeWorkspace.active)
-                {
-                    return System::WorkspaceStatus::Active;
-                }
-                else if (activeWorkspace.id == workspaceId)
-                {
-                    // Last active workspace (Means we can still see it, since no other ws is active and thus is only visible)
-                    return System::WorkspaceStatus::Current;
-                }
-            }
-
-            const WaylandWorkspaceGroup& currentWorkspaceGroup = ::Wayland::GetWorkspaceGroups().at(workspaceIt->second.parent);
-            if (currentWorkspaceGroup.lastActiveWorkspace == workspaceIt->first)
-            {
-                return System::WorkspaceStatus::Visible;
-            }
-            else
-            {
-                return System::WorkspaceStatus::Inactive;
-            }
-
-            return System::WorkspaceStatus::Dead;
-        }
-        uint32_t GetMaxUsedWorkspace()
-        {
-            uint32_t maxUsedWorkspace = 0;
-            for (auto& workspace : ::Wayland::GetWorkspaces())
-            {
-                if (workspace.second.id > maxUsedWorkspace)
-                {
-                    maxUsedWorkspace = workspace.second.id;
-                }
-            }
-            return maxUsedWorkspace;
-        }
-    }
-
-#ifdef WITH_HYPRLAND
     namespace Hyprland
     {
         void Init()
         {
             if (!getenv("HYPRLAND_INSTANCE_SIGNATURE"))
             {
-                LOG("Workspaces not running, disabling workspaces");
+                LOG("Warning: HYPRLAND_INSTANCE_SIGNATURE is not set. gBar is made for Hyprland; workspaces are disabled!");
                 // Not available
                 RuntimeConfig::Get().hasWorkspaces = false;
             }
@@ -441,86 +365,41 @@ namespace Workspaces
             return specialWorkspaces[index].name;
         }
     }
-#endif
 
     void Init()
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            Hyprland::Init();
-            return;
-        }
-#endif
+        Hyprland::Init();
     }
 
     void PollStatus(const std::string& monitor, uint32_t numWorkspaces)
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            Hyprland::PollStatus(monitor, numWorkspaces);
-            return;
-        }
-#endif
-        Wayland::PollStatus(monitor, numWorkspaces);
+        Hyprland::PollStatus(monitor, numWorkspaces);
     }
 
     System::WorkspaceStatus GetStatus(uint32_t workspaceId)
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            return Hyprland::GetStatus(workspaceId);
-        }
-#endif
-        return Wayland::GetStatus(workspaceId);
+        return Hyprland::GetStatus(workspaceId);
     }
 
     uint32_t GetMaxUsedWorkspace()
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            return Hyprland::GetMaxUsedWorkspace();
-        }
-#endif
-        return Wayland::GetMaxUsedWorkspace();
+        return Hyprland::GetMaxUsedWorkspace();
     }
 
     size_t GetNumSpecialWorkspaces()
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            return Hyprland::GetNumSpecialWorkspaces();
-        }
-#endif
-        return 0;
+        return Hyprland::GetNumSpecialWorkspaces();
     }
 
     System::WorkspaceStatus GetSpecialWorkspaceStatus(uint32_t index)
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            return Hyprland::GetSpecialWorkspaceStatus(index);
-        }
-#endif
-        return System::WorkspaceStatus::Dead;
+        return Hyprland::GetSpecialWorkspaceStatus(index);
     }
 
     std::string GetSpecialWorkspaceName(uint32_t index)
     {
-#ifdef WITH_HYPRLAND
-        if (Config::Get().useHyprlandIPC)
-        {
-            return Hyprland::GetSpecialWorkspaceName(index);
-        }
-#endif
-        return "";
+        return Hyprland::GetSpecialWorkspaceName(index);
     }
 
     void Shutdown() {}
 }
-#endif

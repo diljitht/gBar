@@ -4,132 +4,21 @@
 #include "Config.h"
 #include <wayland-client-protocol.h>
 #include <wayland-client.h>
-#include <ext-workspace-unstable-v1.h>
 #include <wlr-foreign-toplevel-management-unstable-v1.h>
 
 namespace Wayland
 {
     // There's probably a better way to avoid the LUTs
     static std::unordered_map<wl_output*, Monitor> monitors;
-    static std::unordered_map<zext_workspace_group_handle_v1*, WorkspaceGroup> workspaceGroups;
-    static std::unordered_map<zext_workspace_handle_v1*, Workspace> workspaces;
     static std::unordered_map<zwlr_foreign_toplevel_handle_v1*, Window> windows;
 
     static wl_display* display;
     static wl_registry* registry;
-    static zext_workspace_manager_v1* workspaceManager;
     static zwlr_foreign_toplevel_manager_v1* toplevelManager;
 
     static bool registeredMonitor = false;
-    static bool registeredGroup = false;
-    static bool registeredWorkspace = false;
-    static bool registeredWorkspaceInfo = false;
 
     // Wayland callbacks
-
-    // Workspace Callbacks
-    static void OnWorkspaceName(void*, zext_workspace_handle_v1* workspace, const char* name)
-    {
-        try
-        {
-            workspaces[workspace].id = std::stoul(name);
-            LOG("Workspace ID: " << workspaces[workspace].id);
-            registeredWorkspaceInfo = true;
-        }
-        catch (const std::invalid_argument&)
-        {
-            LOG("Wayland: Invalid WS name: " << name);
-        }
-    }
-    static void OnWorkspaceGeometry(void*, zext_workspace_handle_v1*, wl_array*) {}
-    static void OnWorkspaceState(void*, zext_workspace_handle_v1* ws, wl_array* arrState)
-    {
-        Workspace& workspace = workspaces[ws];
-        ASSERT(workspace.parent, "Wayland: Workspace not registered!");
-        WorkspaceGroup& group = workspaceGroups[workspace.parent];
-
-        workspace.active = false;
-        // Manual wl_array_for_each, since that's broken for C++
-        for (zext_workspace_handle_v1_state* state = (zext_workspace_handle_v1_state*)arrState->data;
-             (uint8_t*)state < (uint8_t*)arrState->data + arrState->size; state += 1)
-        {
-            if (*state == ZEXT_WORKSPACE_HANDLE_V1_STATE_ACTIVE)
-            {
-                LOG("Wayland: Activate Workspace " << workspace.id);
-                group.lastActiveWorkspace = ws;
-                workspace.active = true;
-            }
-        }
-        if (!workspace.active)
-        {
-            LOG("Wayland: Deactivate Workspace " << workspace.id);
-        }
-    }
-    static void OnWorkspaceRemove(void*, zext_workspace_handle_v1* ws)
-    {
-        Workspace& workspace = workspaces[ws];
-        ASSERT(workspace.parent, "Wayland: Workspace not registered!");
-        WorkspaceGroup& group = workspaceGroups[workspace.parent];
-        auto it = std::find(group.workspaces.begin(), group.workspaces.end(), ws);
-        group.workspaces.erase(it);
-
-        workspaces.erase(ws);
-
-        LOG("Wayland: Removed workspace!");
-        if (group.lastActiveWorkspace == ws)
-        {
-            if (group.workspaces.size())
-                group.lastActiveWorkspace = group.workspaces[0];
-            else
-                group.lastActiveWorkspace = nullptr;
-        }
-    }
-    zext_workspace_handle_v1_listener workspaceListener = {OnWorkspaceName, OnWorkspaceGeometry, OnWorkspaceState, OnWorkspaceRemove};
-
-    // Workspace Group callbacks
-    static void OnWSGroupOutputEnter(void*, zext_workspace_group_handle_v1* group, wl_output* output)
-    {
-        auto monitor = monitors.find(output);
-        ASSERT(monitor != monitors.end(), "Wayland: Registered WS group before monitor!");
-        LOG("Wayland: Added group to monitor");
-        monitor->second.workspaceGroup = group;
-    }
-    static void OnWSGroupOutputLeave(void*, zext_workspace_group_handle_v1*, wl_output* output)
-    {
-        auto monitor = monitors.find(output);
-        ASSERT(monitor != monitors.end(), "Wayland: Registered WS group before monitor!");
-        LOG("Wayland: Added group to monitor");
-        monitor->second.workspaceGroup = nullptr;
-    }
-    static void OnWSGroupWorkspaceAdded(void*, zext_workspace_group_handle_v1* workspace, zext_workspace_handle_v1* ws)
-    {
-        LOG("Wayland: Added workspace!");
-        workspaceGroups[workspace].workspaces.push_back(ws);
-        workspaces[ws] = {workspace, (uint32_t)-1, false};
-        zext_workspace_handle_v1_add_listener(ws, &workspaceListener, nullptr);
-        registeredWorkspace = true;
-    }
-    static void OnWSGroupRemove(void*, zext_workspace_group_handle_v1* workspaceGroup)
-    {
-        workspaceGroups.erase(workspaceGroup);
-    }
-    zext_workspace_group_handle_v1_listener workspaceGroupListener = {OnWSGroupOutputEnter, OnWSGroupOutputLeave, OnWSGroupWorkspaceAdded,
-                                                                      OnWSGroupRemove};
-
-    // Workspace Manager Callbacks
-    static void OnWSManagerNewGroup(void*, zext_workspace_manager_v1*, zext_workspace_group_handle_v1* group)
-    {
-        // Register callbacks for the group.
-        registeredGroup = true;
-        zext_workspace_group_handle_v1_add_listener(group, &workspaceGroupListener, nullptr);
-    }
-    static void OnWSManagerDone(void*, zext_workspace_manager_v1*) {}
-    static void OnWSManagerFinished(void*, zext_workspace_manager_v1*)
-    {
-        LOG("Wayland: Workspace manager finished. Disabling workspaces!");
-        RuntimeConfig::Get().hasWorkspaces = false;
-    }
-    zext_workspace_manager_v1_listener workspaceManagerListener = {OnWSManagerNewGroup, OnWSManagerDone, OnWSManagerFinished};
 
     // zwlr_foreign_toplevel_handle_v1
     static void OnTLTitle(void*, zwlr_foreign_toplevel_handle_v1* toplevel, const char* title)
@@ -229,16 +118,11 @@ namespace Wayland
         if (strcmp(interface, "wl_output") == 0)
         {
             wl_output* output = (wl_output*)wl_registry_bind(registry, name, &wl_output_interface, 4);
-            Monitor mon = Monitor{"", name, 0, 0, 0, 0, nullptr, (uint32_t)monitors.size()};
+            Monitor mon = Monitor{"", name, 0, 0, 0, 0, (uint32_t)monitors.size()};
             monitors.emplace(output, mon);
 
             LOG("Wayland: Register <pending> at ID " << mon.ID);
             wl_output_add_listener(output, &outputListener, nullptr);
-        }
-        else if (strcmp(interface, "zext_workspace_manager_v1") == 0 && !Config::Get().useHyprlandIPC)
-        {
-            workspaceManager = (zext_workspace_manager_v1*)wl_registry_bind(registry, name, &zext_workspace_manager_v1_interface, version);
-            zext_workspace_manager_v1_add_listener(workspaceManager, &workspaceManagerListener, nullptr);
         }
         else if (strcmp(interface, "zwlr_foreign_toplevel_manager_v1") == 0)
         {
@@ -298,58 +182,12 @@ namespace Wayland
 
         WaitFor(registeredMonitor);
         registeredMonitor = false;
-
-        if (!workspaceManager && !Config::Get().useHyprlandIPC)
-        {
-            LOG("Compositor doesn't implement zext_workspace_manager_v1, disabling workspaces!");
-            LOG("Note: Hyprland v0.30.0 removed support for zext_workspace_manager_v1, please enable UseHyprlandIPC instead!");
-            RuntimeConfig::Get().hasWorkspaces = false;
-            return;
-        }
-
-        // Hack: manually activate workspace for each monitor
-        for (auto& monitor : monitors)
-        {
-            // Find group
-            auto& group = workspaceGroups[monitor.second.workspaceGroup];
-
-            // Find ws with monitor index + 1
-            auto workspaceIt = std::find_if(workspaces.begin(), workspaces.end(),
-                                            [&](const std::pair<zext_workspace_handle_v1*, Workspace>& ws)
-                                            {
-                                                return ws.second.id == monitor.second.ID + 1;
-                                            });
-            if (workspaceIt != workspaces.end())
-            {
-                LOG("Forcefully activate workspace " << workspaceIt->second.id)
-                if (workspaceIt->second.id == 1)
-                {
-                    // Activate first workspace
-                    workspaceIt->second.active = true;
-                }
-                // Make it visible
-                group.lastActiveWorkspace = workspaceIt->first;
-            }
-        }
     }
 
     void PollEvents()
     {
         // Dispatch events
         Dispatch();
-        if (registeredGroup)
-        {
-            // New Group, wait for workspaces to be registered.
-            WaitFor(registeredWorkspace);
-        }
-        if (registeredWorkspace)
-        {
-            // New workspace added, need info
-            WaitFor(registeredWorkspaceInfo);
-        }
-        registeredGroup = false;
-        registeredWorkspace = false;
-        registeredWorkspaceInfo = false;
     }
 
     void Shutdown()
@@ -399,13 +237,5 @@ namespace Wayland
     const std::unordered_map<wl_output*, Monitor>& GetMonitors()
     {
         return monitors;
-    }
-    const std::unordered_map<zext_workspace_group_handle_v1*, WorkspaceGroup>& GetWorkspaceGroups()
-    {
-        return workspaceGroups;
-    }
-    const std::unordered_map<zext_workspace_handle_v1*, Workspace>& GetWorkspaces()
-    {
-        return workspaces;
     }
 }

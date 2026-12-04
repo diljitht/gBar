@@ -20,7 +20,12 @@
 
 #include <gio/gio.h>
 
+#include <algorithm>
+#include <atomic>
+#include <csignal>
 #include <dlfcn.h>
+#include <filesystem>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -211,252 +216,6 @@ namespace System
         return out;
     }
 
-#ifdef WITH_BLUEZ
-    void InitBluetooth()
-    {
-        // Try connecting to d-bus and org.bluez
-        GDBusConnection* connection = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, nullptr);
-        if (!connection)
-        {
-            LOG("Can't connect to d-bus! Disabling Bluetooth!");
-            // dbus not found, disable bluetooth
-            RuntimeConfig::Get().hasBlueZ = false;
-            return;
-        }
-
-        GError* err = nullptr;
-        GVariant* objects = g_dbus_connection_call_sync(connection, "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
-                                                        nullptr, G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, &err);
-        if (!objects)
-        {
-            LOG("Can't connect to BlueZ d-bus! Disabling Bluetooth!");
-            if (err)
-            {
-                LOG(err->message);
-                g_error_free(err);
-            }
-            // Not found, disable bluetooth
-            RuntimeConfig::Get().hasBlueZ = false;
-        }
-        if (objects)
-            g_variant_unref(objects);
-        g_object_unref(connection);
-    }
-    BluetoothInfo GetBluetoothInfo()
-    {
-        BluetoothInfo out{};
-        if (!RuntimeConfig::Get().hasBlueZ)
-        {
-            LOG("Error: GetBluetoothInfo called, but bluetooth isn't available");
-            return out;
-        }
-        // Init D-Bus
-        GDBusConnection* connection = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, nullptr);
-        if (!connection)
-            return out;
-
-        GError* err = nullptr;
-        GVariant* objects = g_dbus_connection_call_sync(connection, "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
-                                                        nullptr, G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, &err);
-        g_object_unref(connection);
-        if (!objects)
-        {
-            if (err)
-            {
-                LOG(err->message);
-                g_error_free(err);
-            }
-            return out;
-        }
-
-        // First array
-        GVariantIter* topArray;
-        g_variant_get(objects, "(a{oa{sa{sv}}})", &topArray);
-
-        // Iterate the objects
-        GVariantIter* objectDescs;
-        while (g_variant_iter_next(topArray, "{oa{sa{sv}}}", NULL, &objectDescs))
-        {
-            // Iterate the descs
-            char* type = nullptr;
-            GVariantIter* propIter;
-            while (g_variant_iter_next(objectDescs, "{sa{sv}}", &type, &propIter))
-            {
-                if (strstr(type, "org.bluez.Adapter1"))
-                {
-                    std::string adapterName;
-                    bool powered = false;
-
-                    // This is a controller/adapter -> The "host"
-                    char* str = nullptr;
-                    GVariant* var = nullptr;
-                    while (g_variant_iter_next(propIter, "{sv}", &str, &var))
-                    {
-                        if (strstr(str, "Name"))
-                        {
-                            const char* name = g_variant_get_string(var, nullptr);
-                            // Copy it for us
-                            adapterName = name;
-                        }
-                        else if (strstr(str, "Powered"))
-                        {
-                            powered = g_variant_get_boolean(var);
-                        }
-                        g_free(str);
-                        g_variant_unref(var);
-                    }
-                    if (powered)
-                    {
-                        out.defaultController = std::move(adapterName);
-                    }
-                }
-                else if (strstr(type, "org.bluez.Device1"))
-                {
-                    std::string deviceMac;
-                    std::string deviceName;
-                    std::string deviceType;
-                    bool connected = false;
-                    bool paired = false;
-
-                    // This is a device -> One "client"
-                    char* str = nullptr;
-                    GVariant* var = nullptr;
-                    while (g_variant_iter_next(propIter, "{sv}", &str, &var))
-                    {
-                        if (strcmp(str, "Address") == 0)
-                        {
-                            const char* mac = g_variant_get_string(var, nullptr);
-                            // Copy it for us
-                            deviceMac = mac;
-                        }
-                        else if (strstr(str, "Name"))
-                        {
-                            const char* name = g_variant_get_string(var, nullptr);
-                            // Copy it for us
-                            deviceName = name;
-                        }
-                        else if (strstr(str, "Icon"))
-                        {
-                            const char* icon = g_variant_get_string(var, nullptr);
-                            // Copy it for us
-                            deviceType = icon;
-                        }
-                        else if (strstr(str, "Connected"))
-                        {
-                            connected = g_variant_get_boolean(var);
-                        }
-                        else if (strstr(str, "Paired"))
-                        {
-                            paired = g_variant_get_boolean(var);
-                        }
-                        g_free(str);
-                        g_variant_unref(var);
-                    }
-                    out.devices.push_back(BluetoothDevice{connected, paired, std::move(deviceMac), std::move(deviceName), std::move(deviceType)});
-                }
-                g_variant_iter_free(propIter);
-                g_free(type);
-            }
-            g_variant_iter_free(objectDescs);
-        }
-
-        g_variant_iter_free(topArray);
-        g_variant_unref(objects);
-
-        return out;
-    }
-
-    static Process btctlProcess{-1};
-    void StartBTScan()
-    {
-        StopBTScan();
-        btctlProcess = OpenProcess("/bin/sh -c \"bluetoothctl scan on\"");
-    }
-    void StopBTScan()
-    {
-        if (btctlProcess.pid != -1)
-        {
-            // Ctrl-C stops bluetoothctl
-            kill(btctlProcess.pid, SIGINT);
-            btctlProcess = {-1};
-        }
-    }
-
-    void ConnectBTDevice(BluetoothDevice& device, std::function<void(bool, BluetoothDevice&)> onFinish)
-    {
-        auto thread = [&, mac = device.mac, onFinish]()
-        {
-            // 1. Pair
-            if (!device.paired)
-            {
-                int success = system(("bluetoothctl pair " + mac).c_str());
-                if (success != 0)
-                {
-                    onFinish(false, device);
-                    return;
-                }
-            }
-            // 2. Connect
-            if (!device.connected)
-            {
-                int success = system(("bluetoothctl connect " + mac).c_str());
-                if (success != 0)
-                {
-                    onFinish(false, device);
-                    return;
-                }
-            }
-            onFinish(true, device);
-        };
-        std::thread worker(thread);
-        worker.detach();
-    }
-    void DisconnectBTDevice(BluetoothDevice& device, std::function<void(bool, BluetoothDevice&)> onFinish)
-    {
-        auto thread = [&, mac = device.mac, onFinish]()
-        {
-            // 1. Disconnect
-            if (device.connected)
-            {
-                int success = system(("bluetoothctl disconnect " + mac).c_str());
-                if (success != 0)
-                {
-                    onFinish(false, device);
-                    return;
-                }
-            }
-            onFinish(true, device);
-        };
-        std::thread worker(thread);
-        worker.detach();
-    }
-
-    void OpenBTWidget()
-    {
-        OpenProcess("/bin/sh -c \"gBar bluetooth\"");
-    }
-
-    std::string BTTypeToIcon(const BluetoothDevice& dev)
-    {
-        if (dev.type == "input-keyboard")
-        {
-            return Config::Get().devKeyboardIcon;
-        }
-        else if (dev.type == "input-mouse")
-        {
-            return Config::Get().devMouseIcon;
-        }
-        else if (dev.type == "audio-headset")
-        {
-            return Config::Get().devHeadsetIcon;
-        }
-        else if (dev.type == "input-gaming")
-        {
-            return Config::Get().devControllerIcon;
-        }
-        return Config::Get().devUnknownIcon;
-    }
-#endif
 
     AudioInfo GetAudioInfo()
     {
@@ -480,7 +239,6 @@ namespace System
         PipeWireAudio::SetMutedSource(muted);
     }
 
-#ifdef WITH_WORKSPACES
     void PollWorkspaces(const std::string& monitor, uint32_t numWorkspaces)
     {
         Workspaces::PollStatus(monitor, numWorkspaces);
@@ -534,7 +292,6 @@ namespace System
     {
         return Workspaces::ToggleSpecialWorkspace(index);
     }
-#endif
 
     void CheckNetwork()
     {
@@ -709,29 +466,167 @@ namespace System
         return activeWindow->title;
     }
 
+    void RunDetached(const std::string& command)
+    {
+        if (command.empty())
+            return;
+        LOG("Running: " << command);
+        const char* argv[] = {"/bin/sh", "-c", command.c_str(), nullptr};
+        GError* error = nullptr;
+        // GLib reaps the child for us.
+        if (!g_spawn_async(nullptr, (char**)argv, nullptr, (GSpawnFlags)G_SPAWN_STDOUT_TO_DEV_NULL, nullptr, nullptr, nullptr, &error))
+        {
+            LOG("Failed to run \"" << command << "\": " << (error ? error->message : "unknown error"));
+            if (error)
+                g_error_free(error);
+        }
+    }
+
     void Shutdown()
     {
-        system("shutdown 0");
+        RunDetached(Config::Get().shutdownCommand);
     }
 
     void Reboot()
     {
-        system("reboot");
+        RunDetached(Config::Get().rebootCommand);
     }
 
     void ExitWM()
     {
-        system(Config::Get().exitCommand.c_str());
+        RunDetached(Config::Get().exitCommand);
     }
 
     void Lock()
     {
-        system(Config::Get().lockCommand.c_str());
+        RunDetached(Config::Get().lockCommand);
     }
 
     void Suspend()
     {
-        system(Config::Get().suspendCommand.c_str());
+        RunDetached(Config::Get().suspendCommand);
+    }
+
+    // Returns the executable name (as shown in /proc/<pid>/comm) of a command line.
+    static std::string ProcessNameOfCommand(const std::string& command)
+    {
+        size_t begin = command.find_first_not_of(" \t");
+        if (begin == std::string::npos)
+            return "";
+        size_t end = command.find_first_of(" \t", begin);
+        std::string executable = command.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+        size_t slash = executable.find_last_of('/');
+        if (slash != std::string::npos)
+            executable = executable.substr(slash + 1);
+        // The kernel truncates comm to 15 characters
+        return executable.substr(0, 15);
+    }
+
+    // Finds the processes of the current user, whose executable name is exactly `name`.
+    static std::vector<pid_t> FindProcesses(const std::string& name)
+    {
+        std::vector<pid_t> pids;
+        if (name.empty())
+            return pids;
+        std::error_code error;
+        for (auto& entry : std::filesystem::directory_iterator("/proc", error))
+        {
+            const std::string pidString = entry.path().filename().string();
+            if (pidString.empty() || !std::all_of(pidString.begin(), pidString.end(), [](char c) { return c >= '0' && c <= '9'; }))
+                continue;
+            std::ifstream comm(entry.path() / "comm");
+            std::string commName;
+            if (!std::getline(comm, commName) || commName != name)
+                continue;
+            struct stat info = {};
+            if (stat(entry.path().c_str(), &info) != 0 || info.st_uid != geteuid())
+                continue;
+            pids.push_back((pid_t)std::stol(pidString));
+        }
+        return pids;
+    }
+
+    // Starts a long-lived daemon, that must outlive gBar (e.g. across a reload).
+    static void StartDaemon(const std::string& command)
+    {
+        RunDetached("exec setsid -f " + command + " >/dev/null 2>&1");
+    }
+
+    // Night light
+    static std::atomic<bool> nightLightEnabled{false};
+    static constexpr int neutralTemperature = 6500;
+
+    static bool QueryNightLight()
+    {
+        if (FindProcesses(ProcessNameOfCommand(Config::Get().hyprsunsetCommand)).empty())
+            return false;
+        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen("hyprctl hyprsunset temperature 2>/dev/null", "r"), pclose);
+        if (!pipe)
+            return false;
+        char buffer[64] = {};
+        if (!fgets(buffer, sizeof(buffer), pipe.get()))
+            return false;
+        char* end = nullptr;
+        long temperature = strtol(buffer, &end, 10);
+        return end != buffer && temperature > 0 && temperature < neutralTemperature;
+    }
+
+    bool IsNightLightEnabled()
+    {
+        return nightLightEnabled;
+    }
+
+    void RefreshNightLight()
+    {
+        static AsyncAtomicContext<bool> context;
+        ExecuteAsyncAtomically(context, [](bool) { nightLightEnabled = QueryNightLight(); }, true);
+    }
+
+    void SetNightLight(bool enabled)
+    {
+        // Optimistic update, the next refresh corrects it, if the command failed.
+        nightLightEnabled = enabled;
+        static AsyncAtomicContext<bool> context;
+        ExecuteAsyncAtomically(
+            context,
+            [](bool enable)
+            {
+                const std::string temperature = std::to_string(enable ? Config::Get().nightLightTemperature : neutralTemperature);
+                bool running = !FindProcesses(ProcessNameOfCommand(Config::Get().hyprsunsetCommand)).empty();
+                if (!running && !enable)
+                    return;
+                int status;
+                if (running)
+                    status = system(("hyprctl hyprsunset temperature " + temperature + " >/dev/null 2>&1").c_str());
+                else
+                    status = system(("exec setsid -f " + Config::Get().hyprsunsetCommand + " -t " + temperature + " >/dev/null 2>&1").c_str());
+                if (status != 0)
+                    LOG("Night light: Failed to set the temperature to " << temperature << "K");
+                nightLightEnabled = QueryNightLight();
+            },
+            enabled);
+    }
+
+    // Idle handling
+    bool IsHypridleEnabled()
+    {
+        // Cheap enough to do on the main thread (a few hundred small reads from /proc)
+        return !FindProcesses(ProcessNameOfCommand(Config::Get().hypridleCommand)).empty();
+    }
+
+    void SetHypridle(bool enabled)
+    {
+        const std::string name = ProcessNameOfCommand(Config::Get().hypridleCommand);
+        if (enabled)
+        {
+            if (FindProcesses(name).empty())
+                StartDaemon(Config::Get().hypridleCommand);
+        }
+        else
+        {
+            for (pid_t pid : FindProcesses(name))
+                kill(pid, SIGTERM);
+        }
     }
 
     void Init(const std::string& overrideConfigLocation)
@@ -746,13 +641,8 @@ namespace System
         AMDGPU::Init();
 #endif
 
-#ifdef WITH_WORKSPACES
         Workspaces::Init();
-#endif
 
-#ifdef WITH_BLUEZ
-        InitBluetooth();
-#endif
 
         PipeWireAudio::Init();
 
@@ -766,13 +656,8 @@ namespace System
     {
         PipeWireAudio::Shutdown();
 
-#ifdef WITH_WORKSPACES
         Workspaces::Shutdown();
-#endif
 
-#ifdef WITH_BLUEZ
-        StopBTScan();
-#endif
 #ifdef WITH_SNI
         SNI::Shutdown();
 #endif
