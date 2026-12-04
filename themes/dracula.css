@@ -51,11 +51,11 @@ menu menuitem:selected {
 }
 
 .time-text {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .title-text {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .reboot-button {
@@ -91,13 +91,13 @@ menu menuitem:selected {
 .nightlight-on {
   font-size: 24px;
   min-width: 30px;
-  color: #ffb86c;
+  color: #f1fa8c;
 }
 
 .nightlight-off {
   font-size: 24px;
   min-width: 30px;
-  color: #6272a4;
+  color: #f8f8f2;
 }
 
 .hypridle-enabled {
@@ -191,7 +191,7 @@ highlight {
 
 .disk-widget * {
   color: #bd93f9;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .disk-util-progress {
@@ -200,7 +200,7 @@ highlight {
 
 .vram-widget * {
   color: #ffb86c;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .vram-util-progress {
@@ -209,7 +209,7 @@ highlight {
 
 .ram-widget * {
   color: #f1fa8c;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .ram-util-progress {
@@ -218,7 +218,7 @@ highlight {
 
 .gpu-widget * {
   color: #8be9fd;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .gpu-util-progress {
@@ -227,7 +227,7 @@ highlight {
 
 .cpu-widget * {
   color: #50fa7b;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .cpu-util-progress {
@@ -236,7 +236,7 @@ highlight {
 
 .battery-widget * {
   color: #ff79c6;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .battery-util-progress {

@@ -70,7 +70,8 @@ namespace Bar
             double usage = System::GetCPUUsage();
             double temp = System::GetCPUTemp();
 
-            std::string text = "CPU: " + Utils::ToStringPrecision(usage * 100, "%0.1f") + "% " + Utils::ToStringPrecision(temp, "%0.1f") + "°C";
+            std::string text = Config::Get().cpuIcon + " " + Utils::ToStringPrecision(usage * 100, "%0.1f") + "% " +
+                               Utils::ToStringPrecision(temp, "%0.1f") + "°C";
             if (Config::Get().sensorTooltips)
             {
                 sensor.SetTooltip(text);
@@ -89,7 +90,7 @@ namespace Bar
         {
             double percentage = System::GetBatteryPercentage();
 
-            std::string text = "Battery: " + Utils::ToStringPrecision(percentage * 100, "%0.1f") + "%";
+            std::string text = Config::Get().batteryIcon + " " + Utils::ToStringPrecision(percentage * 100, "%0.1f") + "%";
             if (Config::Get().sensorTooltips)
             {
                 sensor.SetTooltip(text);
@@ -139,7 +140,8 @@ namespace Bar
             double used = info.totalGiB - info.freeGiB;
             double usedPercent = used / info.totalGiB;
 
-            std::string text = "RAM: " + Utils::ToStringPrecision(used, "%0.2f") + "GiB/" + Utils::ToStringPrecision(info.totalGiB, "%0.2f") + "GiB";
+            std::string text = Config::Get().ramIcon + " " + Utils::ToStringPrecision(used, "%0.2f") + "GiB/" +
+                               Utils::ToStringPrecision(info.totalGiB, "%0.2f") + "GiB";
             if (Config::Get().sensorTooltips)
             {
                 sensor.SetTooltip(text);
@@ -158,7 +160,7 @@ namespace Bar
         {
             System::GPUInfo info = System::GetGPUInfo();
 
-            std::string text = "GPU: " + Utils::ToStringPrecision(info.utilisation, "%0.1f") + "% " +
+            std::string text = Config::Get().gpuIcon + " " + Utils::ToStringPrecision(info.utilisation, "%0.1f") + "% " +
                                Utils::ToStringPrecision(info.coreTemp, "%0.1f") + "°C";
             if (Config::Get().sensorTooltips)
             {
@@ -177,7 +179,7 @@ namespace Bar
         {
             System::VRAMInfo info = System::GetVRAMInfo();
 
-            std::string text = "VRAM: " + Utils::ToStringPrecision(info.usedGiB, "%0.2f") + "GiB/" +
+            std::string text = Config::Get().vramIcon + " " + Utils::ToStringPrecision(info.usedGiB, "%0.2f") + "GiB/" +
                                Utils::ToStringPrecision(info.totalGiB, "%0.2f") + "GiB";
             if (Config::Get().sensorTooltips)
             {
@@ -197,7 +199,7 @@ namespace Bar
         {
             System::DiskInfo info = System::GetDiskInfo();
 
-            std::string text = "Disk " + info.partition + ": " + Utils::ToStringPrecision(info.usedGiB, "%0.2f") + "GiB/" +
+            std::string text = Config::Get().diskIcon + " " + info.partition + " " + Utils::ToStringPrecision(info.usedGiB, "%0.2f") + "GiB/" +
                                Utils::ToStringPrecision(info.totalGiB, "%0.2f") + "GiB";
             if (Config::Get().sensorTooltips)
             {
@@ -984,7 +986,7 @@ namespace Bar
                     powerBoxExpand->SetClass("power-box-expand");
                     if (!RotatedIcons())
                     {
-                        powerBoxExpand->SetSpacing({8, true});
+                        powerBoxExpand->SetSpacing({0, true});
                         Utils::SetTransform(*powerBoxExpand, {-1, true, Alignment::Fill, 0, 6});
                     }
                     powerBoxExpand->SetOrientation(Utils::GetOrientation());

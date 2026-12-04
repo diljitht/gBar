@@ -316,6 +316,12 @@ void Config::Load(const std::string& overrideConfigLocation)
         AddConfigVar("Terminal", config.terminal, lineView, foundProperty);
         AddConfigVar("DiskPartition", config.diskPartition, lineView, foundProperty);
 
+        AddConfigVar("CPUIcon", config.cpuIcon, lineView, foundProperty);
+        AddConfigVar("RAMIcon", config.ramIcon, lineView, foundProperty);
+        AddConfigVar("GPUIcon", config.gpuIcon, lineView, foundProperty);
+        AddConfigVar("VRAMIcon", config.vramIcon, lineView, foundProperty);
+        AddConfigVar("DiskIcon", config.diskIcon, lineView, foundProperty);
+        AddConfigVar("BatteryIcon", config.batteryIcon, lineView, foundProperty);
         AddConfigVar("ShutdownIcon", config.shutdownIcon, lineView, foundProperty);
         AddConfigVar("RebootIcon", config.rebootIcon, lineView, foundProperty);
         AddConfigVar("SleepIcon", config.sleepIcon, lineView, foundProperty);

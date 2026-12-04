@@ -373,6 +373,13 @@ EnableSNI: true
 
 # All of the icons that can be modified.
 # Please note that some icons require a space ("\s") (e.g. default ShutdownIcon)
+# Symbols shown instead of the sensor names (hover text and tooltips)
+CPUIcon: 󰻠
+RAMIcon: 󰍛
+GPUIcon: 󰢮
+VRAMIcon: 󰍹
+DiskIcon: 󰋊
+BatteryIcon: 󰁹
 ShutdownIcon: \s
 RebootIcon: 󰑐
 SleepIcon: 󰏤
@@ -385,7 +392,7 @@ MicHighIcon: 󰍬
 PackageOutOfDateIcon: 󰏔\s
 NightLightOnIcon: 󰖔
 NightLightOffIcon: 󰖨
-HypridleEnabledIcon: 󰒲
+HypridleEnabledIcon: 󰅶
 HypridleDisabledIcon: 󰅶
 NetworkWifiIcon: 󰖩
 NetworkEthernetIcon: 󰈀

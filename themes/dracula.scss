@@ -23,6 +23,10 @@ $textsize: 16px;
 // All icon glyphs (buttons, toggles, audio, packages) share one size and one box width,
 // so that they line up and are evenly spaced regardless of the glyph
 $iconsize: 24px;
+// Clock, calendar and window title
+$timesize: 20px;
+// Hover text of the sensors (symbol + values)
+$sensortextsize: 19px;
 $iconwidth: 30px;
 
 
@@ -84,11 +88,11 @@ menu menuitem:selected {
 }
 
 .time-text {
-    font-size: $textsize;
+    font-size: $timesize;
 }
 
 .title-text {
-    font-size: $textsize;
+    font-size: $timesize;
 }
 
 .reboot-button {
@@ -118,16 +122,17 @@ menu menuitem:selected {
     color: $red;
 }
 
-// Night light (hyprsunset) and idle inhibit (hypridle) toggles
+// Night light (hyprsunset): moon (on) is yellow, sun (off) is white.
+// Idle inhibit (hypridle): coffee cup, dim while idle handling is active, pink while it is disabled
 .nightlight-on {
     font-size: $iconsize;
     min-width: $iconwidth;
-    color: $orange;
+    color: $yellow;
 }
 .nightlight-off {
     font-size: $iconsize;
     min-width: $iconwidth;
-    color: $darkblue;
+    color: $fg;
 }
 .hypridle-enabled {
     font-size: $iconsize;
@@ -237,7 +242,7 @@ highlight {
 
 .disk-widget * {
     color: $purple;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .disk-util-progress {
     background-color: $inactive;
@@ -245,7 +250,7 @@ highlight {
 
 .vram-widget * {
     color: $orange;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .vram-util-progress {
     background-color: $inactive;
@@ -253,7 +258,7 @@ highlight {
 
 .ram-widget * {
     color: $yellow;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .ram-util-progress {
     background-color: $inactive;
@@ -261,7 +266,7 @@ highlight {
 
 .gpu-widget * {
     color: $cyan;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .gpu-util-progress {
     background-color: $inactive;
@@ -269,7 +274,7 @@ highlight {
 
 .cpu-widget * {
     color: $green;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .cpu-util-progress {
     background-color: $inactive;
@@ -277,7 +282,7 @@ highlight {
 
 .battery-widget * {
     color: $pink;
-    font-size: $textsize;
+    font-size: $sensortextsize;
 }
 .battery-util-progress {
     background-color: $inactive;

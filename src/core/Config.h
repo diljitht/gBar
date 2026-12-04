@@ -53,6 +53,13 @@ public:
     std::string diskPartition = "/";                       // should be expectable on every linux system
 
     // Icons
+    // Symbols in front of the sensor values (hover text and tooltips)
+    std::string cpuIcon = "󰻠";
+    std::string ramIcon = "󰍛";
+    std::string gpuIcon = "󰢮";
+    std::string vramIcon = "󰍹";
+    std::string diskIcon = "󰋊";
+    std::string batteryIcon = "󰁹";
     std::string shutdownIcon = " ";
     std::string rebootIcon = "󰑐";
     std::string sleepIcon = "󰏤";
@@ -72,7 +79,7 @@ public:
     std::string networkDownIcon = "↓";
     std::string nightLightOnIcon = "󰖔";
     std::string nightLightOffIcon = "󰖨";
-    std::string hypridleEnabledIcon = "󰒲";
+    std::string hypridleEnabledIcon = "󰅶";
     std::string hypridleDisabledIcon = "󰅶";
     // WS is handled by workspaceSymbols
     // TODO: Deprecate workspaceSymbols in favor of e.g. workspaceIcon-x
